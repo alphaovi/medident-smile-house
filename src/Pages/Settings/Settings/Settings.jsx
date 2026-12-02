@@ -6,6 +6,7 @@ import {
   Shield,
   Globe,
   Landmark,
+  Briefcase,
 } from "lucide-react";
 import { useAuth } from "../../../Contexts/AuthContext";
 import { getStoredUser } from "../../../services/auth/api";
@@ -47,11 +48,35 @@ const settingsData = [
     shadow: "shadow-amber-500/20",
   },
   {
-    title: "User Management",
+    title: "Manage Users",
     path: "/settings/user-management",
     icon: <User className="w-6 h-6 text-white" />,
     gradient: "from-purple-600 via-indigo-600 to-blue-600",
     shadow: "shadow-purple-500/20",
+    adminOnly: true,
+  },
+  {
+    title: "Manage Expense",
+    path: "/settings/expense-manage",
+    icon: <User className="w-6 h-6 text-white" />,
+    gradient: "from-purple-600 via-indigo-600 to-blue-600",
+    shadow: "shadow-purple-500/20",
+    adminOnly: true,
+  },
+  {
+    title: "Manage Assets",
+    path: "/settings/assets-management",
+    icon: <Briefcase className="w-6 h-6 text-white" />,
+    gradient: "from-emerald-500 via-teal-600 to-cyan-600",
+    shadow: "shadow-emerald-500/20",
+    adminOnly: true,
+  },
+  {
+    title: "Manage Liabilities",
+    path: "/settings/liabilities-management",
+    icon: <Briefcase className="w-6 h-6 text-white" />,
+    gradient: "from-emerald-500 via-teal-600 to-cyan-600",
+    shadow: "shadow-emerald-500/20",
     adminOnly: true,
   },
 ];

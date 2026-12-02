@@ -1,0 +1,7 @@
+accha.. aikhane akhon akta kaj korba..
+amar jei assetgulo ache.. logic sob same thakbe.. ja ja change hobe ta holo,, 
+1. assets er oikhahne mane asset purchase korte gele oikhane akta dropdown asbe.. dropdown a user der details load kore niye ese dekhabe.. then user select korar por oi user er bank accounts gulo dekhabe.
+2. oi accounts er under a .. jodi purchase kora hoy tahole oi account theke tk minus hobe.. 
+3. r jodi sell kora hoy asset tahole jei account select kora hobe oi selected account a tk joma hobe ba add hobe..
+4.. ei j purchase korle minus sell korle plus . aita main account ao same vabe amount update hobe.. & aita niye akta record create hobe.. jeta diye report ber kora jabe.. tahole portita purchase sell a jei data ta create hobe db te .. ami pore oi data gulo filter kore niye aslei hoye gelo..
+aivabe korte hobe.

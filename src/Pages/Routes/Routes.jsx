@@ -9,9 +9,10 @@ import saleRoutes from "./sale.routes";
 import settingsRoutes from "./settings.routes";
 import clientsReportsRoutes from "./clientsReports.routes";
 import notFoundRoutes from "./notFound.routes";
-import financeRoutes from "./finance.routes";
+
 import loginRoutes from "./login.routes";
 import PrivateRoute from "./PrivateRoute/PrivateRoute";
+import accountsRoutes from "./accounts.routes";
 
 const router = createBrowserRouter([
  ...loginRoutes,
@@ -30,7 +31,7 @@ const router = createBrowserRouter([
       ...saleRoutes,
 
       // Financial Reports
-      ...financeRoutes,
+      ...accountsRoutes,
       // Clients Report
       ...clientsReportsRoutes,
 

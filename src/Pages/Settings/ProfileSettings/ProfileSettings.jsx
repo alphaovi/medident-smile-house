@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
-import { useAuth } from "../../../Contexts/AuthContext"; //[cite: 16]
-import { AuthService } from "../../../services/auth/auth.service"; //[cite: 17]
+import { useAuth } from "../../../Contexts/AuthContext"; 
+import { AuthService } from "../../../services/auth/auth.service"; 
 import {
   apiRequest,
   getAuthToken,
@@ -16,7 +16,7 @@ import ProfileToast from "./ProfileToast";
 import ProfileFormActions from "./ProfileFormActions";
 
 const ProfileSettings = () => {
-  const { user: contextUser } = useAuth(); //[cite: 16]
+  const { user: contextUser } = useAuth(); //
   const token = getAuthToken(); 
   const jwtPayload = useMemo(() => decodeJwtPayload(token), [token]);
 
@@ -57,7 +57,7 @@ const ProfileSettings = () => {
       if (!token) return;
       setLoadingProfile(true);
       try {
-        const res = await AuthService.getMe?.(); //[cite: 17]
+        const res = await AuthService.getMe?.(); 
         const latest = res?.user ?? res;
         if (active && latest && typeof latest === "object") {
           const next = buildFormState(latest, jwtPayload);

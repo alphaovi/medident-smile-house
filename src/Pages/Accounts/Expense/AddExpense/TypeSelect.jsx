@@ -2,9 +2,14 @@ import {
   inputGroupStyle,
   inputStyle,
   labelStyle,
-} from "../../../../services/styles";
+} from "../../../../utils/expenseFormStyle";
 
-const TypeSelect = ({ options, selectedType, onSelectType, isDisabled }) => (
+const TypeSelect = ({
+  options = [],
+  selectedType,
+  onSelectType,
+  isDisabled,
+}) => (
   <div style={inputGroupStyle}>
     <label style={labelStyle}>Expense Type (Child)</label>
     <select
@@ -21,11 +26,14 @@ const TypeSelect = ({ options, selectedType, onSelectType, isDisabled }) => (
       <option value="">
         {isDisabled ? "Select Group First" : "-- Select Type --"}
       </option>
-      {options.map((type) => (
-        <option key={type} value={type}>
-          {type}
-        </option>
-      ))}
+      {options.map((type) => {
+        const id = type._id || type.id;
+        return (
+          <option key={id} value={id}>
+            {type.expenseTypeName}
+          </option>
+        );
+      })}
     </select>
   </div>
 );

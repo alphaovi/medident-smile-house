@@ -10,6 +10,12 @@ import ProfileSettings from "../Settings/ProfileSettings/ProfileSettings";
 
 import UserManagement from "../Settings/UserManagement/UserManagement";
 
+import ExpenseManagement from "../Settings/ExpenseManagement/ExpenseManagement";
+
+import AssetsManagement from "../Settings/AssetsManagement/AssetsManagement";
+
+import Liabilities from "../Settings/Liabilities/Liabilities";
+
 const settingsRoutes = [
 {
         path: "/settings",
@@ -38,6 +44,18 @@ const settingsRoutes = [
       {
         path: "/settings/user-management",
         element: <UserManagement></UserManagement>,
+      },
+      {
+        path: "/settings/expense-manage",
+        element: <ExpenseManagement></ExpenseManagement>,
+      },
+      {
+        path: "/settings/assets-management",
+        element: <AssetsManagement></AssetsManagement>,
+      },
+      {
+        path: "/settings/liabilities-management",
+        element: <Liabilities></Liabilities>,
       },
 ]
 

@@ -2,9 +2,9 @@ import {
   inputGroupStyle,
   inputStyle,
   labelStyle,
-} from "../../../../services/styles";
+} from "../../../../utils/expenseFormStyle";
 
-const GroupSelect = ({ options, selectedGroup, onSelectGroup }) => (
+const GroupSelect = ({ options = [], selectedGroup, onSelectGroup }) => (
   <div style={inputGroupStyle}>
     <label style={labelStyle}>Expense Group (Parent)</label>
     <select
@@ -14,11 +14,14 @@ const GroupSelect = ({ options, selectedGroup, onSelectGroup }) => (
       style={inputStyle}
     >
       <option value="">-- Select Group --</option>
-      {options.map((group) => (
-        <option key={group} value={group}>
-          {group}
-        </option>
-      ))}
+      {options.map((group) => {
+        const id = group._id || group.id;
+        return (
+          <option key={id} value={id}>
+            {group.expenseGroupName}
+          </option>
+        );
+      })}
     </select>
   </div>
 );

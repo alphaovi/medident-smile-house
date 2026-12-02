@@ -9,7 +9,7 @@ export const employeeSettingService = {
       if (!response.ok) {
         throw new Error(data.message || "Failed to fetch employees");
       }
-      return data.data; // ব্যাকএন্ড রেসপন্সের data প্রপার্টি রিটার্ন করবে[cite: 3]
+      return data.data; // ব্যাকএন্ড রেসপন্সের data প্রপার্টি রিটার্ন করবে
     } catch (error) {
       console.error("Error fetching employees:", error);
       throw error;
