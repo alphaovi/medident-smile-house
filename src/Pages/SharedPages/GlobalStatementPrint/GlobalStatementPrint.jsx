@@ -1,4 +1,3 @@
-import React from 'react';
 
 const GlobalStatementPrint = ({
   companyName = "MEDIDENT",
@@ -177,7 +176,7 @@ const GlobalStatementPrint = ({
           Please note that find any issue must be notified within 15 days from the date of this statement.
         </p>
         <p className="text-[10px] font-semibold text-slate-800 pt-2 border-t border-slate-300">
-          This is a computer generated statement and does not require any signature[cite: 10].
+          This is a computer generated statement and does not require any signature
         </p>
       </div>
     </div>

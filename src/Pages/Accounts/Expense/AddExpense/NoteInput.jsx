@@ -2,7 +2,7 @@ import {
   inputGroupStyle,
   inputStyle,
   labelStyle,
-} from "../../../../services/styles";
+} from "../../../../utils/expenseFormStyle";
 
 const NoteInput = ({ value, onChange }) => (
   <div style={inputGroupStyle}>
@@ -11,8 +11,8 @@ const NoteInput = ({ value, onChange }) => (
       placeholder="Enter expense details or reference..."
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      rows="3"
-      style={{ ...inputStyle, resize: "vertical" }}
+      rows="1"
+      style={{ ...inputStyle, resize: "vertical", minHeight: "42px" }}
     />
   </div>
 );

@@ -3,6 +3,8 @@ import { Link } from "react-router";
 const ExpenseListFilter = ({
   selectedHead,
   setSelectedHead,
+  selectedStatus,
+  setSelectedStatus,
   fromDate,
   setFromDate,
   toDate,
@@ -31,7 +33,7 @@ const ExpenseListFilter = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center pt-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center pt-2">
         {/* Select Expense Head */}
         <div>
           <select
@@ -45,6 +47,20 @@ const ExpenseListFilter = ({
                 {head}
               </option>
             ))}
+          </select>
+        </div>
+
+        {/* Select Status */}
+        <div>
+          <select
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className="w-full border border-slate-300 rounded-xl p-2.5 bg-amber-400 text-slate-900 font-bold text-xs outline-none focus:ring-2 focus:ring-amber-500/20 cursor-pointer"
+          >
+            <option value="ALL">Status (All)</option>
+            <option value="Pending">Pending</option>
+            <option value="Hold">Hold</option>
+            <option value="Approved">Approved</option>
           </select>
         </div>
 
@@ -90,7 +106,7 @@ const ExpenseListFilter = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="SEARCH BY ID, HEAD, NOTE..."
+            placeholder="SEARCH BY ID, HEAD, USER, NOTE..."
             className="w-full border border-slate-300 rounded-xl p-2.5 bg-white font-semibold text-xs text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 uppercase"
           />
         </div>

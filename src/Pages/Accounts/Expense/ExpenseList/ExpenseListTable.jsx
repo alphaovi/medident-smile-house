@@ -1,62 +1,67 @@
-import { PrinterCheck } from "lucide-react";
+import { PrinterCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 const STATUS_OPTIONS = ["Pending", "Hold", "Approved"];
 
-const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
-  const [selectedStatuses, setSelectedStatuses] = useState({});
+const ExpenseListTable = ({
+  expenses = [],
+  isAdmin = false,
+  onStatusChange,
+  onEditClick,
+  onDeleteClick,
+}) => {
   const [activeNoteModal, setActiveNoteModal] = useState(null);
 
-  const handleSelectChange = (expenseId, status) => {
-    setSelectedStatuses((prev) => ({ ...prev, [expenseId]: status }));
-    if (onStatusChange) {
-      onStatusChange(expenseId, status);
-    }
-  };
-
-  // 📄 Half A4 Size PDF & Print/Download Handler
+  // Half A4 Size PDF & Print/Download Handler
   const handlePrintOrDownloadInvoice = (row) => {
-    // Custom Half A4 page size: [Width: 210mm, Height: 148mm]
     const doc = new jsPDF({
       orientation: "landscape",
       unit: "mm",
       format: [148, 210],
     });
 
-    // 1. Header Title (Shifted down for better top-gap balance)
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(30, 41, 59);
-    doc.text("VOUCHER", 105, 25, { align: "center" });
+    doc.text("EXPENSE VOUCHER", 105, 22, { align: "center" });
 
-    // Header Divider Line
     doc.setLineWidth(0.4);
     doc.setDrawColor(203, 213, 225);
-    doc.line(15, 30, 195, 30);
+    doc.line(15, 27, 195, 27);
 
-    // 2. Metadata: Voucher ID (Left) & Date (Right)
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(15, 23, 42);
-    doc.text(`Voucher ID: ${row.id}`, 15, 38);
+    doc.text(`Voucher ID: ${row.displayId}`, 15, 34);
+    doc.text(`Paid By: ${row.paidByName}`, 15, 40);
 
     doc.setFont("helvetica", "normal");
     doc.setTextColor(71, 85, 105);
-    doc.text(`Date: ${row.date || new Date().toLocaleDateString()}`, 195, 38, {
-      align: "right",
-    });
+    doc.text(
+      `Date: ${row.formattedDate || new Date().toLocaleDateString()}`,
+      195,
+      34,
+      { align: "right" }
+    );
+    doc.text(`Status: ${row.uiStatus}`, 195, 40, { align: "right" });
 
-    // 3. Main Table Setup with Centered Alignment
     autoTable(doc, {
-      startY: 43,
-      head: [["Expense Head", "Sub Head", "Amount (BDT)"]],
-      body: [[row.expenseHead, row.expenseSubHead, `BDT ${row.amount}`]],
+      startY: 45,
+      head: [["Expense Head", "Sub Head", "Paid From", "Amount (BDT)"]],
+      body: [
+        [
+          row.expenseHead,
+          row.expenseSubHead,
+          row.paidFromLabel,
+          `BDT ${Number(row.amount).toLocaleString()}`,
+        ],
+      ],
       theme: "grid",
       margin: { left: 15, right: 15 },
       headStyles: {
-        fillColor: [79, 70, 229], // Indigo 600
+        fillColor: [79, 70, 229],
         textColor: 255,
         fontStyle: "bold",
         halign: "center",
@@ -64,28 +69,30 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
       },
       styles: {
         fontSize: 9.5,
-        cellPadding: 4,
+        cellPadding: 3.5,
         halign: "center",
         valign: "middle",
       },
     });
 
-    // 4. Total Amount & Note Calculation
-    const currentY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 8 : 70;
+    const currentY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 7 : 72;
 
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(15, 23, 42);
-    doc.text(`Total Amount: BDT ${row.amount}`, 15, currentY);
+    doc.text(
+      `Total Amount: BDT ${Number(row.amount).toLocaleString()}`,
+      15,
+      currentY
+    );
 
-    if (row.note) {
+    if (row.notes) {
       doc.setFontSize(9);
       doc.setFont("helvetica", "italic");
       doc.setTextColor(100, 116, 139);
-      doc.text(`Note: ${row.note}`, 15, currentY + 6);
+      doc.text(`Note: ${row.notes}`, 15, currentY + 6);
     }
 
-    // 5. Balanced Bottom Signatures (125mm Y-axis leaves exact equal padding at the bottom)
     const sigY = 125;
     doc.setLineWidth(0.3);
     doc.setDrawColor(100, 116, 139);
@@ -93,19 +100,15 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(51, 65, 85);
 
-    // Signature 1: Prepared By (Left)
     doc.line(15, sigY, 60, sigY);
     doc.text("Prepared By", 37.5, sigY + 4, { align: "center" });
 
-    // Signature 2: Checked By (Center)
     doc.line(82, sigY, 128, sigY);
     doc.text("Checked By", 105, sigY + 4, { align: "center" });
 
-    // Signature 3: Receiver Signature (Right)
     doc.line(150, sigY, 195, sigY);
-    doc.text("Receiver Signature", 172.5, sigY + 4, { align: "center" });
+    doc.text("Approved By", 172.5, sigY + 4, { align: "center" });
 
-    // Native Print Preview Dialog
     doc.autoPrint();
     window.open(doc.output("bloburl"), "_blank");
   };
@@ -120,6 +123,7 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
               <th className="p-3 border-r">Date</th>
               <th className="p-3 border-r">Expense Head</th>
               <th className="p-3 border-r">Expense Sub Head</th>
+              <th className="p-3 border-r">Paid By</th>
               <th className="p-3 border-r">Paid From</th>
               <th className="p-3 border-r">Amount</th>
               <th className="p-3 border-r">Note</th>
@@ -130,40 +134,58 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
           <tbody className="divide-y divide-slate-200">
             {expenses.length > 0 ? (
               expenses.map((row) => {
-                const currentStatus =
-                  selectedStatuses[row.id] || row.status || "Pending";
+                const currentStatus = row.uiStatus || "Pending";
                 const isApproved = currentStatus === "Approved";
+                // Admin যেকোনো সময় এডিট/ডিলিট করতে পারবে; নন-অ্যাডমিন শুধু Pending/Hold অবস্থায় পারবে
+                const canModify = isAdmin || !isApproved;
+
+                const badgeStyle =
+                  currentStatus === "Approved"
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                    : currentStatus === "Hold"
+                    ? "bg-rose-50 border-rose-300 text-rose-700"
+                    : "bg-amber-50 border-amber-300 text-amber-700";
 
                 return (
-                  <tr key={row.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 border-r font-bold text-indigo-600">
-                      {row.id}
+                  <tr key={row._id} className="hover:bg-slate-50 transition">
+                    <td className="p-3 border-r font-bold text-indigo-600 whitespace-nowrap">
+                      {row.displayId}
                     </td>
-                    <td className="p-3 border-r">{row.date}</td>
+                    <td className="p-3 border-r whitespace-nowrap">
+                      {row.formattedDate}
+                    </td>
                     <td className="p-3 border-r font-semibold text-slate-800">
                       {row.expenseHead}
                     </td>
                     <td className="p-3 border-r text-slate-600">
                       {row.expenseSubHead}
                     </td>
-                    <td className="p-3 border-r font-medium">
-                      {row.paidFrom}
+                    <td className="p-3 border-r font-medium text-slate-700">
+                      <div>{row.paidByName}</div>
+                      {row.paidByEmail && (
+                        <div className="text-[10px] text-slate-400">
+                          {row.paidByEmail}
+                        </div>
+                      )}
                     </td>
-                    <td className="p-3 border-r font-bold text-slate-900">
-                      ৳{row.amount}
+                    <td className="p-3 border-r font-medium">
+                      {row.paidFromLabel}
+                    </td>
+                    <td className="p-3 border-r font-bold text-slate-900 whitespace-nowrap">
+                      ৳{Number(row.amount).toLocaleString()}
                     </td>
 
                     {/* Note Field */}
                     <td className="p-3 border-r relative max-w-[150px]">
                       <span
                         className="truncate block text-slate-600"
-                        title={row.note}
+                        title={row.notes}
                       >
-                        {row.note}
+                        {row.notes || "-"}
                       </span>
-                      {row.note && row.note.length > 20 && (
+                      {row.notes && row.notes.length > 20 && (
                         <button
-                          onClick={() => setActiveNoteModal(row.note)}
+                          onClick={() => setActiveNoteModal(row.notes)}
                           className="text-[10px] text-indigo-600 underline font-semibold mt-0.5 cursor-pointer"
                         >
                           View Full Note
@@ -171,27 +193,30 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
                       )}
                     </td>
 
-                    {/* Dynamic Status Dropdown */}
+                    {/* Dynamic Status Dropdown (Admin Only) or Badge (User) */}
                     <td className="p-2 border-r text-center">
-                      <select
-                        value={currentStatus}
-                        onChange={(e) =>
-                          handleSelectChange(row.id, e.target.value)
-                        }
-                        className={`border rounded-lg p-1.5 font-bold text-[11px] outline-none cursor-pointer ${
-                          currentStatus === "Approved"
-                            ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                            : currentStatus === "Hold"
-                            ? "bg-rose-50 border-rose-300 text-rose-700"
-                            : "bg-amber-50 border-amber-300 text-amber-700"
-                        }`}
-                      >
-                        {STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
+                      {isAdmin ? (
+                        <select
+                          value={currentStatus}
+                          onChange={(e) =>
+                            onStatusChange &&
+                            onStatusChange(row._id, e.target.value)
+                          }
+                          className={`border rounded-lg p-1.5 font-bold text-[11px] outline-none cursor-pointer ${badgeStyle}`}
+                        >
+                          {STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span
+                          className={`inline-block border rounded-lg px-2.5 py-1 font-bold text-[11px] ${badgeStyle}`}
+                        >
+                          {currentStatus}
+                        </span>
+                      )}
                     </td>
 
                     {/* Action Buttons */}
@@ -200,14 +225,14 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
                         {/* Edit Button */}
                         <button
                           title={
-                            isApproved
+                            !canModify
                               ? "Approved expenses cannot be edited"
                               : "Edit Expense"
                           }
-                          disabled={isApproved}
-                          onClick={() => !isApproved && onEditClick(row)}
-                          className={`p-1.5 rounded-md font-bold text-[11px] transition ${
-                            isApproved
+                          disabled={!canModify}
+                          onClick={() => canModify && onEditClick(row)}
+                          className={`p-1.5 rounded-md font-bold text-[11px] transition whitespace-nowrap ${
+                            !canModify
                               ? "bg-slate-200 text-slate-400 cursor-not-allowed"
                               : "bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
                           }`}
@@ -223,6 +248,17 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
                         >
                           <PrinterCheck className="w-4 h-4" />
                         </button>
+
+                        {/* Delete Button */}
+                        {canModify && onDeleteClick && (
+                          <button
+                            title="Delete Expense"
+                            onClick={() => onDeleteClick(row)}
+                            className="bg-rose-600 hover:bg-rose-700 text-white p-1.5 rounded-md transition cursor-pointer flex items-center justify-center"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -231,7 +267,7 @@ const ExpenseListTable = ({ expenses = [], onStatusChange, onEditClick }) => {
             ) : (
               <tr>
                 <td
-                  colSpan="9"
+                  colSpan="10"
                   className="p-8 text-center text-slate-400 font-medium"
                 >
                   No expenses found.

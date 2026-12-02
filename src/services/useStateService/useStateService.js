@@ -9,7 +9,7 @@ export const stateService = {
       if (!response.ok) {
         throw new Error(data.message || "Failed to fetch states");
       }
-      return data; // এটি সরাসরি স্টেট অ্যারে রিটার্ন করবে[cite: 9]
+      return data; // এটি সরাসরি স্টেট অ্যারে রিটার্ন করবে
     } catch (error) {
       console.error("Error fetching states:", error);
       throw error;

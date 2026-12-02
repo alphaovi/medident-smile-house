@@ -98,8 +98,8 @@ const AddProduct = () => {
   };
 
   const handleUpdateProduct = (updatedData) => {
-    const dbId = updatedData._id; // EditProductModal থেকে পাঠানো MongoDB এর আসল _id[cite: 8, 10]
-    const payload = updatedData.payload; // আপডেট করার ডাটা পে-লোড[cite: 8, 10]
+    const dbId = updatedData._id; 
+    const payload = updatedData.payload; 
 
     if (!dbId) {
       toast.error("Product Database ID is missing!");

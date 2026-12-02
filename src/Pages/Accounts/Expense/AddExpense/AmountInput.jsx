@@ -3,7 +3,7 @@ import {
   inputGroupStyle,
   inputStyle,
   labelStyle,
-} from "../../../../services/styles";
+} from "../../../../utils/expenseFormStyle";
 
 const AmountInput = ({ value, onChange }) => (
   <div style={inputGroupStyle}>
@@ -12,6 +12,8 @@ const AmountInput = ({ value, onChange }) => (
       <span style={currencySymbolStyle}>৳</span>
       <input
         type="number"
+        step="0.01"
+        min="0.01"
         placeholder="0.00"
         value={value}
         onChange={(e) => onChange(e.target.value)}

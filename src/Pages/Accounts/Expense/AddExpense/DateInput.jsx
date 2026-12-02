@@ -4,7 +4,7 @@ import {
   dateInputStyle,
   inputGroupStyle,
   labelStyle,
-} from "../../../../services/styles";
+} from "../../../../utils/expenseFormStyle";
 
 const DateInput = ({ value, onChange }) => {
   const dateInputRef = useRef(null);
