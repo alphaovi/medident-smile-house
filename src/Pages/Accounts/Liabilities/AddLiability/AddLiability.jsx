@@ -15,7 +15,7 @@ import {
   LiabilityService,
   liabilityQueryKeys,
 } from "../../../../services/liability/liability.service";
-import { apiRequest } from "../../../../services/auth/api";
+import { apiRequest, getStoredUser } from "../../../../services/auth/api";
 
 const extractArray = (res) => {
   if (Array.isArray(res)) return res;
@@ -29,6 +29,7 @@ const extractArray = (res) => {
 const AddLiabilityPage = () => {
   const queryClient = useQueryClient();
   const todayStr = new Date().toISOString().split("T")[0];
+  const currentUser = getStoredUser();
 
   const [formData, setFormData] = useState({
     date: todayStr,
@@ -37,7 +38,7 @@ const AddLiabilityPage = () => {
     liabilitySubgroup: "",
     liabilitySource: "",
     sourceDetails: "",
-    user: "",
+    user: currentUser?._id || "",
     bankAccount: "",
     expenseGroup: "",
     expenseType: "",
@@ -60,25 +61,20 @@ const AddLiabilityPage = () => {
     enabled: Boolean(formData.liabilityGroup),
   });
 
-  // 3. Fetch Dynamic Liability Sources (100% Database-driven, no hardcode)
+  // 3. Fetch Dynamic Liability Sources
   const { data: sources = [], isLoading: loadingSources } = useQuery({
     queryKey: liabilityQueryKeys.sources,
     queryFn: () => LiabilityService.getSources({ isActive: true }),
   });
 
-  const sourceOptions = useMemo(() => {
-    return sources.map((s) => s.sourceName);
-  }, [sources]);
-
-  // Auto-select first source only if database has sources
   useEffect(() => {
-    if (!formData.liabilitySource && sourceOptions.length > 0) {
+    if (!formData.liabilitySource && sources.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        liabilitySource: sourceOptions[0],
+        liabilitySource: sources[0].sourceName,
       }));
     }
-  }, [sourceOptions, formData.liabilitySource]);
+  }, [sources, formData.liabilitySource]);
 
   // 4. Fetch Users
   const { data: users = [] } = useQuery({
@@ -88,7 +84,7 @@ const AddLiabilityPage = () => {
         const res = await apiRequest("/users", { method: "GET" });
         return extractArray(res);
       } catch {
-        return [];
+        return currentUser ? [currentUser] : [];
       }
     },
   });
@@ -100,7 +96,7 @@ const AddLiabilityPage = () => {
     enabled: Boolean(formData.user),
   });
 
-  // 6. Fetch Expense Groups (/expense-group)
+  // 6. Fetch Expense Groups
   const { data: expenseGroups = [] } = useQuery({
     queryKey: ["expense-groups-list"],
     queryFn: async () => {
@@ -114,7 +110,7 @@ const AddLiabilityPage = () => {
     enabled: formData.liabilityType === "payable",
   });
 
-  // 7. Fetch Expense Types (/expense-type)
+  // 7. Fetch Expense Types
   const { data: allExpenseTypes = [] } = useQuery({
     queryKey: ["expense-types-list"],
     queryFn: async () => {
@@ -128,7 +124,6 @@ const AddLiabilityPage = () => {
     enabled: formData.liabilityType === "payable",
   });
 
-  // Filter Expense Types by Selected Expense Group
   const filteredExpenseTypes = useMemo(() => {
     if (!formData.expenseGroup) return allExpenseTypes;
     return allExpenseTypes.filter((et) => {
@@ -339,7 +334,7 @@ const AddLiabilityPage = () => {
               </div>
             </div>
 
-            {/* Dynamic Source Type (No Hardcode) */}
+            {/* Dynamic Source Type */}
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Liability Source <span className="text-red-500">*</span>
@@ -359,13 +354,13 @@ const AddLiabilityPage = () => {
                 <option value="">
                   {loadingSources
                     ? "Loading sources..."
-                    : sourceOptions.length === 0
+                    : sources.length === 0
                     ? "-- No Sources Found (Add in Settings) --"
                     : "-- Select Source --"}
                 </option>
-                {sourceOptions.map((srcName) => (
-                  <option key={srcName} value={srcName}>
-                    {srcName}
+                {sources.map((src) => (
+                  <option key={src._id} value={src.sourceName}>
+                    {src.sourceName}
                   </option>
                 ))}
               </select>
@@ -453,7 +448,7 @@ const AddLiabilityPage = () => {
             />
           </div>
 
-          {/* User & Bank Account (Dynamic) */}
+          {/* User & Bank Account */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">

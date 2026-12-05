@@ -82,6 +82,8 @@ const AccountsMenu = [
             icon: <PlusCircle className="size-4 shrink-0" />,
             link: "/accounts/liability/add-liability",
           },
+         
+          
           {
             name: "Liability List",
             icon: <ClipboardList className="size-4 shrink-0" />,
@@ -92,11 +94,7 @@ const AccountsMenu = [
             icon: <CheckCircle2 className="size-4 shrink-0" />,
             link: "/accounts/liability/paid-liabilities",
           },
-          {
-            name: "Recurring Liabilities",
-            icon: <CheckCircle2 className="size-4 shrink-0" />,
-            link: "/accounts/liability/recurring-liabilities",
-          },
+          
           
         ],
       },

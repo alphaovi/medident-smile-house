@@ -1,212 +1,122 @@
 import { apiRequest } from "../auth/api";
 
-// কুয়েরি প্যারামিটার (params) URL-এ যুক্ত করার হেল্পার
-const buildUrl = (basePath, params) => {
-  if (!params) return basePath;
-  const searchParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      searchParams.append(key, String(value));
-    }
-  });
-  const queryString = searchParams.toString();
-  return queryString ? `${basePath}?${queryString}` : basePath;
-};
-
-// ==================== QUERY KEYS (TanStack Query) ====================
-
 export const liabilityQueryKeys = {
   groups: ["liability-groups"],
-  subgroups: (groupId) =>
-    groupId ? ["liability-subgroups", groupId] : ["liability-subgroups"],
-  sources: ["liability-sources"],
-  userBanks: (userId) => ["user-banks", userId],
-  liabilities: (filters) => ["add-liability", filters || {}],
-  liabilityList: (filters) => ["liability-list", filters || {}],
-  dueForPayment: (filters) => ["liability-due-for-payment", filters || {}],
-  singleLedger: (id) => ["liability-ledger", id],
-  paidLiabilities: (filters) => ["paid-liability", filters || {}],
-  recurringLiabilities: (filters) => ["recurring-liability", filters || {}],
+  subgroups: (groupId) => ["liability-subgroups", groupId || "all"],
+  cashLiabilities: (params) => ["cash-liabilities", params || {}],
+  expenseLiabilities: (params) => ["expense-liabilities", params || {}],
+  assetLiabilities: (params) => ["asset-liabilities", params || {}],
 };
 
-// ==================== SERVICE FUNCTIONS ====================
+const toQueryString = (params = {}) => {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== "") {
+      sp.append(k, String(v));
+    }
+  });
+  const qs = sp.toString();
+  return qs ? `?${qs}` : "";
+};
+
+const extractData = (res) => res?.data ?? res ?? [];
 
 export const LiabilityService = {
-  // 1. Liability Group
-  getGroups: async (params) => {
-    const res = await apiRequest(buildUrl("/liability-groups", params), {
-      method: "GET",
-    });
-    return res?.data || [];
+  // Liability Group & Subgroup (Cash Liability এর জন্য)
+  getGroups: async (params = {}) => {
+    const res = await apiRequest(`/liability-group${toQueryString(params)}`);
+    return extractData(res);
   },
   createGroup: async (payload) => {
-    return await apiRequest("/liability-groups", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+    const res = await apiRequest("/liability-group", { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
   },
   updateGroup: async (id, payload) => {
-    return await apiRequest(`/liability-groups/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
+    const res = await apiRequest(`/liability-group/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+    return extractData(res);
   },
   deleteGroup: async (id) => {
-    return await apiRequest(`/liability-groups/${id}`, {
-      method: "DELETE",
-    });
+    const res = await apiRequest(`/liability-group/${id}`, { method: "DELETE" });
+    return extractData(res);
   },
 
-  // 2. Liability Subgroup
-  getSubgroups: async (params) => {
-    const res = await apiRequest(buildUrl("/liability-subgroups", params), {
-      method: "GET",
-    });
-    return res?.data || [];
+  getSubgroups: async (params = {}) => {
+    const res = await apiRequest(`/liability-subgroup${toQueryString(params)}`);
+    return extractData(res);
   },
   getSubgroupsByGroup: async (groupId) => {
-    const res = await apiRequest(`/liability-subgroups/group/${groupId}`, {
-      method: "GET",
-    });
-    return res?.data || [];
+    if (!groupId) return [];
+    const res = await apiRequest(`/liability-subgroup/group/${groupId}`);
+    return extractData(res);
   },
   createSubgroup: async (payload) => {
-    return await apiRequest("/liability-subgroups", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+    const res = await apiRequest("/liability-subgroup", { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
   },
   updateSubgroup: async (id, payload) => {
-    return await apiRequest(`/liability-subgroups/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
+    const res = await apiRequest(`/liability-subgroup/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+    return extractData(res);
   },
   deleteSubgroup: async (id) => {
-    return await apiRequest(`/liability-subgroups/${id}`, {
-      method: "DELETE",
-    });
+    const res = await apiRequest(`/liability-subgroup/${id}`, { method: "DELETE" });
+    return extractData(res);
   },
 
-  // 3. Liability Sources
-  getSources: async (params) => {
-    const res = await apiRequest(buildUrl("/liability-sources", params), {
-      method: "GET",
-    });
-    return res?.data || [];
+  // 1. Cash Liability
+  getCashLiabilities: async (params = {}) => {
+    const res = await apiRequest(`/cash-liability${toQueryString(params)}`);
+    return extractData(res);
   },
-  createSource: async (payload) => {
-    return await apiRequest("/liability-sources", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+  createCashLiability: async (payload) => {
+    const res = await apiRequest("/cash-liability", { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
   },
-  updateSource: async (id, payload) => {
-    return await apiRequest(`/liability-sources/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
+  payCashLiability: async (id, payload) => {
+    const res = await apiRequest(`/cash-liability/${id}/pay`, { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
   },
-  deleteSource: async (id) => {
-    return await apiRequest(`/liability-sources/${id}`, {
-      method: "DELETE",
-    });
+  reverseCashPayment: async (id, paymentId) => {
+    const res = await apiRequest(`/cash-liability/${id}/payments/${paymentId}`, { method: "DELETE" });
+    return extractData(res);
+  },
+  deleteCashLiability: async (id) => {
+    const res = await apiRequest(`/cash-liability/${id}`, { method: "DELETE" });
+    return extractData(res);
   },
 
-  // 4. User-wise Bank Accounts
-  getUserBanks: async (userId) => {
-    const res = await apiRequest(`/add-liability/user-banks/${userId}`, {
-      method: "GET",
-    });
-    return res?.data || [];
+  // 2. Expense Liability (No Cash Liability)
+  getExpenseLiabilities: async (params = {}) => {
+    const res = await apiRequest(`/expense-liability${toQueryString(params)}`);
+    return extractData(res);
+  },
+  createExpenseLiability: async (payload) => {
+    const res = await apiRequest("/expense-liability", { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
+  },
+  payExpenseLiability: async (id, payload) => {
+    const res = await apiRequest(`/expense-liability/${id}/pay`, { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
+  },
+  reverseExpensePayment: async (id, paymentId) => {
+    const res = await apiRequest(`/expense-liability/${id}/payments/${paymentId}`, { method: "DELETE" });
+    return extractData(res);
+  },
+  deleteExpenseLiability: async (id) => {
+    const res = await apiRequest(`/expense-liability/${id}`, { method: "DELETE" });
+    return extractData(res);
   },
 
-  // 5. Add Liability
-  createLiability: async (payload) => {
-    return await apiRequest("/add-liability", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+  // 3. Asset Liability
+  getAssetLiabilities: async (params = {}) => {
+    const res = await apiRequest(`/asset-liability${toQueryString(params)}`);
+    return extractData(res);
   },
-  updateLiability: async (id, payload) => {
-    return await apiRequest(`/add-liability/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
+  payAssetLiability: async (id, payload) => {
+    const res = await apiRequest(`/asset-liability/${id}/pay`, { method: "POST", body: JSON.stringify(payload) });
+    return extractData(res);
   },
-  deleteLiability: async (id) => {
-    return await apiRequest(`/add-liability/${id}`, {
-      method: "DELETE",
-    });
-  },
-
-  // 6. Liability List & Summary
-  getLiabilityListWithSummary: async (params) => {
-    const res = await apiRequest(buildUrl("/liability-list", params), {
-      method: "GET",
-    });
-    return res?.data;
-  },
-  getDueLiabilitiesForPayment: async (params) => {
-    const res = await apiRequest(
-      buildUrl("/liability-list/due-for-payment", params),
-      { method: "GET" }
-    );
-    return res?.data || [];
-  },
-  getSingleLiabilityLedger: async (id) => {
-    const res = await apiRequest(`/liability-list/${id}/ledger`, {
-      method: "GET",
-    });
-    return res?.data;
-  },
-
-  // 7. Paid Liability
-  createPayment: async (payload) => {
-    return await apiRequest("/paid-liability", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  },
-  getPaidLiabilities: async (params) => {
-    const res = await apiRequest(buildUrl("/paid-liability", params), {
-      method: "GET",
-    });
-    return res?.data || [];
-  },
-  deletePaidLiability: async (id) => {
-    return await apiRequest(`/paid-liability/${id}`, {
-      method: "DELETE",
-    });
-  },
-
-  // 8. Recurring Monthly Bills
-  getRecurringLiabilities: async (params) => {
-    const res = await apiRequest(buildUrl("/recurring-liability", params), {
-      method: "GET",
-    });
-    return res?.data || [];
-  },
-  createRecurringLiability: async (payload) => {
-    return await apiRequest("/recurring-liability", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  },
-  updateRecurringLiability: async (id, payload) => {
-    return await apiRequest(`/recurring-liability/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
-  },
-  deleteRecurringLiability: async (id) => {
-    return await apiRequest(`/recurring-liability/${id}`, {
-      method: "DELETE",
-    });
-  },
-  generateMonthlyBillsNow: async () => {
-    return await apiRequest("/recurring-liability/generate-now", {
-      method: "POST",
-    });
+  reverseAssetPayment: async (id, paymentId) => {
+    const res = await apiRequest(`/asset-liability/${id}/payments/${paymentId}`, { method: "DELETE" });
+    return extractData(res);
   },
 };

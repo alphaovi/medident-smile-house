@@ -44,7 +44,7 @@ const LiabilitySubgroupPage = () => {
       resetForm();
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to create sub-group");
+      toast.error(err?.message || "Failed to create sub-group");
     },
   });
 
@@ -58,7 +58,7 @@ const LiabilitySubgroupPage = () => {
       resetForm();
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to update sub-group");
+      toast.error(err?.message || "Failed to update sub-group");
     },
   });
 
@@ -70,7 +70,7 @@ const LiabilitySubgroupPage = () => {
       queryClient.invalidateQueries({ queryKey: ["liability-subgroups"] });
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to delete sub-group");
+      toast.error(err?.message || "Failed to delete sub-group");
     },
   });
 

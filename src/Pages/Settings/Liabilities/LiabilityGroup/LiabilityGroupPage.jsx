@@ -1,4 +1,4 @@
-import  { useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Search, CheckCircle2, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -33,7 +33,7 @@ const LiabilityGroupPage = () => {
       resetForm();
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to create group");
+      toast.error(err?.message || "Failed to create group");
     },
   });
 
@@ -46,7 +46,7 @@ const LiabilityGroupPage = () => {
       resetForm();
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to update group");
+      toast.error(err?.message || "Failed to update group");
     },
   });
 
@@ -58,7 +58,7 @@ const LiabilityGroupPage = () => {
       queryClient.invalidateQueries({ queryKey: liabilityQueryKeys.groups });
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Cannot delete this group");
+      toast.error(err?.message || "Cannot delete this group");
     },
   });
 

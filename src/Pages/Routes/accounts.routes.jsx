@@ -5,10 +5,10 @@ import ExpenseList from "../Accounts/Expense/ExpenseList/ExpenseList";
 import PurchaseAsset from "../Accounts/Asset/PurchaseAssets/PurchaseAsset";
 import AssetList from "../Accounts/Asset/AssetList/AssetList";
 import AssetSell from "../Accounts/Asset/AssetSell/AssetSell";
-import AddLiability from "../Accounts/Liabilities/AddLiability/AddLiability"
+import AddLiabilityPage from "../Accounts/Liabilities/AddLiabilityPage/AddLiabilityPage";
+import AddPayableBillPage from "../Accounts/Liabilities/AddPayableBillPage/AddPayableBillPage";
 import LiabilityListPage from "../Accounts/Liabilities/LiabilityList/LiabilityListPage";
 import PaidLiabilityPage from "../Accounts/Liabilities/PaidLiabilities/PaidLiabilityPage";
-import RecurringLiabilityPage from "../Accounts/Liabilities/RecurringLiability/RecurringLiabilityPage";
 
 
 const accountsRoutes = [
@@ -43,8 +43,13 @@ const accountsRoutes = [
   },
   {
     path: "/accounts/liability/add-liability",
-    element: <AddLiability></AddLiability>,
+    element: <AddLiabilityPage></AddLiabilityPage>,
   },
+  {
+    path: "/accounts/liability/add-payable-bill",
+    element: <AddPayableBillPage></AddPayableBillPage>,
+  },
+  
   {
     path: "/accounts/liability/liability-list",
     element: <LiabilityListPage></LiabilityListPage>,
@@ -53,10 +58,7 @@ const accountsRoutes = [
     path: "/accounts/liability/paid-liabilities",
     element: <PaidLiabilityPage></PaidLiabilityPage>,
   },
-  {
-    path: "/accounts/liability/recurring-liabilities",
-    element: <RecurringLiabilityPage></RecurringLiabilityPage>,
-  },
+  
 ];
 
 export default accountsRoutes;
