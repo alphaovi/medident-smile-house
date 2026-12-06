@@ -9,6 +9,7 @@ import AddLiabilityPage from "../Accounts/Liabilities/AddLiabilityPage/AddLiabil
 import AddPayableBillPage from "../Accounts/Liabilities/AddPayableBillPage/AddPayableBillPage";
 import LiabilityListPage from "../Accounts/Liabilities/LiabilityList/LiabilityListPage";
 import PaidLiabilityPage from "../Accounts/Liabilities/PaidLiabilities/PaidLiabilityPage";
+import EquityPage from "../Accounts/Equity/EquityPage";
 
 
 const accountsRoutes = [
@@ -57,6 +58,10 @@ const accountsRoutes = [
   {
     path: "/accounts/liability/paid-liabilities",
     element: <PaidLiabilityPage></PaidLiabilityPage>,
+  },
+  {
+    path: "/accounts/equity/equity-share-holders",
+    element: <EquityPage></EquityPage>,
   },
   
 ];

@@ -103,15 +103,11 @@ const AccountsMenu = [
         icon: <PieChart className="size-4 shrink-0" />,
         children: [
           {
-            name: "Structure Of Shareholders",
+            name: "Equity Of Shareholders",
             icon: <UserCheck className="size-4 shrink-0" />,
-            link: "/finance/equity/shareholder-structure",
+            link: "/accounts/equity/equity-share-holders",
           },
-          {
-            name: "Equity Summary",
-            icon: <FileSpreadsheet className="size-4 shrink-0" />,
-            link: "/finance/equity/summary",
-          },
+          
         ],
       },
     ],
