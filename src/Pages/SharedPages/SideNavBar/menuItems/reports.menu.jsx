@@ -22,6 +22,11 @@ const reportsMenu = [
           icon: <IdCardLanyard className="size-5 shrink-0" />,
           link: "/reports/client-reports",
         },
+        {
+          name: "Profit Loss",
+          icon: <IdCardLanyard className="size-5 shrink-0" />,
+          link: "/reports/profit-loss",
+        },
       ],
     },
 
