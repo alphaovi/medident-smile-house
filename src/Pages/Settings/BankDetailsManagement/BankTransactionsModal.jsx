@@ -1,28 +1,63 @@
 import { useState, useMemo, useEffect } from "react";
 
+// নোট থেকে কনফিডেনশিয়াল (Ref: ObjectId) এবং কাঁচা MongoDB _id রিমুভ করার হেল্পার
+const sanitizeNote = (note, direction) => {
+  const fallback =
+    String(direction).toLowerCase() === "in" ? "Incoming Deposit" : "Outgoing Expense";
+  if (!note) return fallback;
+
+  const cleaned = String(note)
+    .replace(/\(?\s*Ref\s*:\s*[a-fA-F0-9]{24}\s*\)?/gi, "")
+    .replace(/\b[a-fA-F0-9]{24}\b/g, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  return cleaned || fallback;
+};
+
 const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
   const [activeTab, setActiveTab] = useState("all"); // "all" | "in" | "out"
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       setActiveTab("all");
+      setFromDate("");
+      setToDate("");
     }
   }, [isOpen, bank?._id]);
 
-  // সর্বশেষ ট্রানজেকশন আগে দেখানোর জন্য তারিখ অনুযায়ী সর্ট করা হলো
-  const sortedTransactions = useMemo(() => {
+  // তারিখ অনুযায়ী সর্ট এবং From Date - To Date ফিল্টার
+  const filteredTransactions = useMemo(() => {
     const list = Array.isArray(bank?.transactions) ? [...bank.transactions] : [];
-    return list.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-  }, [bank]);
+
+    const fromTime = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+    const toTime = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
+    return list
+      .filter((tx) => {
+        if (!fromTime && !toTime) return true;
+        if (!tx.date) return false;
+        const txTime = new Date(tx.date).getTime();
+        if (isNaN(txTime)) return false;
+
+        if (fromTime && txTime < fromTime) return false;
+        if (toTime && txTime > toTime) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  }, [bank, fromDate, toDate]);
 
   const inTransactions = useMemo(
-    () => sortedTransactions.filter((t) => String(t.direction).toLowerCase() === "in"),
-    [sortedTransactions]
+    () => filteredTransactions.filter((t) => String(t.direction).toLowerCase() === "in"),
+    [filteredTransactions]
   );
 
   const outTransactions = useMemo(
-    () => sortedTransactions.filter((t) => String(t.direction).toLowerCase() === "out"),
-    [sortedTransactions]
+    () => filteredTransactions.filter((t) => String(t.direction).toLowerCase() === "out"),
+    [filteredTransactions]
   );
 
   const totalIn = useMemo(
@@ -55,6 +90,7 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
   };
 
   const currentBalance = Number(bank.currentBalance ?? bank.balance ?? 0);
+  const hasDateFilter = Boolean(fromDate || toDate);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
@@ -82,17 +118,73 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
         {/* Summary Strip */}
         <div className="grid grid-cols-3 gap-3 px-6 py-3.5 bg-white border-b border-slate-100">
           <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
-            <p className="text-[11px] font-semibold uppercase text-emerald-700">Total In</p>
+            <p className="text-[11px] font-semibold uppercase text-emerald-700">
+              {hasDateFilter ? "Filtered In" : "Total In"}
+            </p>
             <p className="text-base font-bold text-emerald-700 mt-0.5">{formatMoney(totalIn)}</p>
           </div>
           <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100">
-            <p className="text-[11px] font-semibold uppercase text-rose-700">Total Out</p>
+            <p className="text-[11px] font-semibold uppercase text-rose-700">
+              {hasDateFilter ? "Filtered Out" : "Total Out"}
+            </p>
             <p className="text-base font-bold text-rose-700 mt-0.5">{formatMoney(totalOut)}</p>
           </div>
           <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-100">
             <p className="text-[11px] font-semibold uppercase text-sky-700">Current Balance</p>
             <p className="text-base font-bold text-sky-700 mt-0.5">{formatMoney(currentBalance)}</p>
           </div>
+        </div>
+
+        {/* Date Filter Bar (From Date - To Date) */}
+        <div className="px-6 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="tx-from-date"
+                className="text-xs font-semibold text-slate-600 whitespace-nowrap"
+              >
+                From:
+              </label>
+              <input
+                id="tx-from-date"
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="tx-to-date"
+                className="text-xs font-semibold text-slate-600 whitespace-nowrap"
+              >
+                To:
+              </label>
+              <input
+                id="tx-to-date"
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                onChange={(e) => setToDate(e.target.value)}
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500"
+              />
+            </div>
+          </div>
+
+          {hasDateFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate("");
+                setToDate("");
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+            >
+              Reset Filter
+            </button>
+          )}
         </div>
 
         {/* 3 Navigation Tabs: All Transactions | In | Out */}
@@ -106,7 +198,7 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                 : "border-transparent text-slate-500 hover:text-slate-700"
             }`}
           >
-            All Transactions ({sortedTransactions.length})
+            All Transactions ({filteredTransactions.length})
           </button>
           <button
             type="button"
@@ -134,7 +226,7 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
 
         {/* Modal Body / Table */}
         <div className="overflow-y-auto flex-1 p-6">
-          {/* TAB 1: ALL TRANSACTIONS (3 Columns Side-by-Side: Transaction Name | In | Out) */}
+          {/* TAB 1: ALL TRANSACTIONS */}
           {activeTab === "all" && (
             <div className="overflow-x-auto border border-slate-200 rounded-xl">
               <table className="w-full text-left border-collapse text-sm">
@@ -146,28 +238,25 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {sortedTransactions.length === 0 ? (
+                  {filteredTransactions.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="py-10 text-center text-slate-400">
-                        No transactions found for this account.
+                        {hasDateFilter
+                          ? "No transactions found in the selected date range."
+                          : "No transactions found for this account."}
                       </td>
                     </tr>
                   ) : (
-                    sortedTransactions.map((tx, idx) => {
+                    filteredTransactions.map((tx, idx) => {
                       const isIn = String(tx.direction).toLowerCase() === "in";
                       return (
                         <tr key={tx._id || idx} className="hover:bg-slate-50/70">
                           <td className="py-3 px-4">
                             <div className="font-semibold text-slate-800">
-                              {tx.note || tx.type || "Transaction"}
+                              {sanitizeNote(tx.note, tx.direction)}
                             </div>
-                            <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
-                              <span>{formatDate(tx.date)}</span>
-                              {tx.type && (
-                                <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 uppercase text-[10px]">
-                                  {tx.type.replace("_", " ")}
-                                </span>
-                              )}
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {formatDate(tx.date)}
                             </div>
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
@@ -185,7 +274,7 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
             </div>
           )}
 
-          {/* TAB 2: IN (কই কই থেকে টাকা এসেছে) */}
+          {/* TAB 2: IN */}
           {activeTab === "in" && (
             <div className="overflow-x-auto border border-emerald-100 rounded-xl">
               <table className="w-full text-left border-collapse text-sm">
@@ -201,22 +290,17 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                   {inTransactions.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-10 text-center text-slate-400">
-                        No incoming transactions found.
+                        {hasDateFilter
+                          ? "No incoming transactions in the selected date range."
+                          : "No incoming transactions found."}
                       </td>
                     </tr>
                   ) : (
                     inTransactions.map((tx, idx) => (
                       <tr key={tx._id || idx} className="hover:bg-emerald-50/30">
                         <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-800">
-                            {tx.note || tx.type || "Incoming Deposit"}
-                          </div>
-                          {tx.type && (
-                            <span className="text-[11px] text-slate-400 uppercase">
-                              {tx.type.replace("_", " ")}
-                            </span>
-                          )}
+                        <td className="py-3 px-4 font-semibold text-slate-800">
+                          {sanitizeNote(tx.note, "in")}
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                           {formatDate(tx.date)}
@@ -232,7 +316,7 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
             </div>
           )}
 
-          {/* TAB 3: OUT (কোথায় কোথায় টাকা গেছে) */}
+          {/* TAB 3: OUT */}
           {activeTab === "out" && (
             <div className="overflow-x-auto border border-rose-100 rounded-xl">
               <table className="w-full text-left border-collapse text-sm">
@@ -248,22 +332,17 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                   {outTransactions.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-10 text-center text-slate-400">
-                        No outgoing transactions found.
+                        {hasDateFilter
+                          ? "No outgoing transactions in the selected date range."
+                          : "No outgoing transactions found."}
                       </td>
                     </tr>
                   ) : (
                     outTransactions.map((tx, idx) => (
                       <tr key={tx._id || idx} className="hover:bg-rose-50/30">
                         <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-800">
-                            {tx.note || tx.type || "Outgoing Expense"}
-                          </div>
-                          {tx.type && (
-                            <span className="text-[11px] text-slate-400 uppercase">
-                              {tx.type.replace("_", " ")}
-                            </span>
-                          )}
+                        <td className="py-3 px-4 font-semibold text-slate-800">
+                          {sanitizeNote(tx.note, "out")}
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                           {formatDate(tx.date)}
