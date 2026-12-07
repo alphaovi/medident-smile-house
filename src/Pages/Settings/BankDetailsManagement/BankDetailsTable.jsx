@@ -4,6 +4,7 @@ const BankDetailsTable = ({
   banks = [],
   loading = false,
   isAdmin = false,
+  onViewHistory,
   onEdit,
   onDelete,
   deletingId = null,
@@ -20,7 +21,7 @@ const BankDetailsTable = ({
   return (
     <div className="w-full flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
       <div className="overflow-x-auto w-full flex-1">
-        <table className="w-full min-w-[880px] text-left border-collapse text-sm">
+        <table className="w-full min-w-[940px] text-left border-collapse text-sm">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
               <th className="py-3.5 px-4 font-bold">#</th>
@@ -52,6 +53,7 @@ const BankDetailsTable = ({
                   bank={bank}
                   index={index}
                   isAdmin={isAdmin}
+                  onViewHistory={onViewHistory}
                   onEdit={onEdit}
                   onDelete={onDelete}
                   isDeleting={String(deletingId) === String(bank._id)}

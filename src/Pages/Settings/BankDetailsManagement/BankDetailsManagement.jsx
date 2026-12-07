@@ -9,6 +9,7 @@ import BankDetailsHeader from "./BankDetailsHeader";
 import BankDetailsToolbar from "./BankDetailsToolbar";
 import BankDetailsTable from "./BankDetailsTable";
 import BankDetailFormModal from "./BankDetailFormModal";
+import BankTransactionsModal from "./BankTransactionsModal";
 
 const BankDetailsManagement = () => {
   const { user } = useAuth();
@@ -20,6 +21,7 @@ const BankDetailsManagement = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBank, setEditingBank] = useState(null);
+  const [historyBank, setHistoryBank] = useState(null);
 
   const filteredBanks = useMemo(
     () => filterBanksList(banks, searchQuery, statusFilter),
@@ -31,7 +33,6 @@ const BankDetailsManagement = () => {
     [banks]
   );
 
-  // Admin হলে সব অ্যাকাউন্টের মোট ব্যালেন্স, User হলে তার নিজের সব অ্যাকাউন্টের মোট ব্যালেন্স
   const totalBalance = useMemo(() => {
     return filteredBanks.reduce((sum, bank) => {
       const bal = Number(bank.currentBalance ?? bank.balance ?? 0);
@@ -70,7 +71,11 @@ const BankDetailsManagement = () => {
               {isAdmin ? "All Users Total Balance" : "Your Total Current Balance"}
             </p>
             <h3 className="text-2xl font-bold text-emerald-600 mt-1">
-              ৳ {totalBalance.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ৳{" "}
+              {totalBalance.toLocaleString("en-BD", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
             </h3>
           </div>
           <div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 font-bold text-lg">
@@ -105,6 +110,7 @@ const BankDetailsManagement = () => {
         banks={filteredBanks}
         loading={loading}
         isAdmin={isAdmin}
+        onViewHistory={(bank) => setHistoryBank(bank)}
         onEdit={(bank) => {
           setEditingBank(bank);
           setIsModalOpen(true);
@@ -122,6 +128,12 @@ const BankDetailsManagement = () => {
         users={usersList}
         currentUser={user}
         isAdmin={isAdmin}
+      />
+
+      <BankTransactionsModal
+        isOpen={Boolean(historyBank)}
+        onClose={() => setHistoryBank(null)}
+        bank={historyBank}
       />
     </div>
   );
