@@ -1,5 +1,7 @@
 const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5002/api/v1";
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://alphaovi-medident-backend.vercel.app/api/v1";
 
 const extractTokenFromStorage = (storage) => {
   if (!storage) return "";
