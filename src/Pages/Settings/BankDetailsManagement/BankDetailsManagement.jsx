@@ -31,6 +31,14 @@ const BankDetailsManagement = () => {
     [banks]
   );
 
+  // Admin হলে সব অ্যাকাউন্টের মোট ব্যালেন্স, User হলে তার নিজের সব অ্যাকাউন্টের মোট ব্যালেন্স
+  const totalBalance = useMemo(() => {
+    return filteredBanks.reduce((sum, bank) => {
+      const bal = Number(bank.currentBalance ?? bank.balance ?? 0);
+      return sum + (isNaN(bal) ? 0 : bal);
+    }, 0);
+  }, [filteredBanks]);
+
   const handleSave = async (payload) => {
     const ok = await saveBank(payload, editingBank?._id);
     if (ok) {
@@ -47,11 +55,43 @@ const BankDetailsManagement = () => {
         isAdmin={isAdmin}
         totalCount={banks.length}
         activeCount={activeCount}
+        totalBalance={totalBalance}
         onOpenCreate={() => {
           setEditingBank(null);
           setIsModalOpen(true);
         }}
       />
+
+      {/* Current Balance Summary Banner */}
+      <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              {isAdmin ? "All Users Total Balance" : "Your Total Current Balance"}
+            </p>
+            <h3 className="text-2xl font-bold text-emerald-600 mt-1">
+              ৳ {totalBalance.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </h3>
+          </div>
+          <div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 font-bold text-lg">
+            ৳
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            Total Accounts
+          </p>
+          <h3 className="text-2xl font-bold text-slate-800 mt-1">{banks.length}</h3>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            Active Accounts
+          </p>
+          <h3 className="text-2xl font-bold text-blue-600 mt-1">{activeCount}</h3>
+        </div>
+      </div>
 
       <BankDetailsToolbar
         searchQuery={searchQuery}

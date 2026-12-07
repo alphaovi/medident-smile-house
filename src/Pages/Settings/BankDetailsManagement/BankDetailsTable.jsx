@@ -20,7 +20,7 @@ const BankDetailsTable = ({
   return (
     <div className="w-full flex-1 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
       <div className="overflow-x-auto w-full flex-1">
-        <table className="w-full min-w-[780px] text-left border-collapse text-sm">
+        <table className="w-full min-w-[880px] text-left border-collapse text-sm">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
               <th className="py-3.5 px-4 font-bold">#</th>
@@ -30,6 +30,7 @@ const BankDetailsTable = ({
               <th className="py-3.5 px-4 font-bold">Account No</th>
               <th className="py-3.5 px-4 font-bold">Branch</th>
               <th className="py-3.5 px-4 font-bold">Details</th>
+              <th className="py-3.5 px-4 font-bold text-right">Current Balance</th>
               <th className="py-3.5 px-4 font-bold text-center">Status</th>
               <th className="py-3.5 px-4 font-bold text-right">Actions</th>
             </tr>
@@ -37,7 +38,10 @@ const BankDetailsTable = ({
           <tbody className="divide-y divide-slate-100">
             {banks.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin ? 9 : 8} className="py-14 px-4 text-center text-slate-400 font-medium">
+                <td
+                  colSpan={isAdmin ? 10 : 9}
+                  className="py-14 px-4 text-center text-slate-400 font-medium"
+                >
                   No bank details found. Click &ldquo;+ Add Bank&rdquo; to create one.
                 </td>
               </tr>

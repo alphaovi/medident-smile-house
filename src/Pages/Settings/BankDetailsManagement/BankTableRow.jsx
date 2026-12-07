@@ -1,5 +1,6 @@
 const BankTableRow = ({ bank, index, isAdmin, onEdit, onDelete, isDeleting }) => {
   const isActive = bank.isActive !== false;
+  const balance = Number(bank.currentBalance ?? bank.balance ?? 0);
 
   return (
     <tr className="hover:bg-sky-50/40 transition-colors">
@@ -22,6 +23,14 @@ const BankTableRow = ({ bank, index, isAdmin, onEdit, onDelete, isDeleting }) =>
       </td>
       <td className="py-3.5 px-4 text-slate-500 max-w-[220px] truncate" title={bank.details}>
         {bank.details || <span className="text-slate-400">—</span>}
+      </td>
+      <td className="py-3.5 px-4 text-right font-bold whitespace-nowrap">
+        <span className={balance < 0 ? "text-rose-600" : "text-emerald-600"}>
+          ৳ {balance.toLocaleString("en-BD", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
       </td>
       <td className="py-3.5 px-4 text-center">
         <span
