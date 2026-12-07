@@ -1,9 +1,30 @@
 import { useState, useMemo, useEffect } from "react";
 
-// নোট থেকে কনফিডেনশিয়াল (Ref: ObjectId) এবং কাঁচা MongoDB _id রিমুভ করার হেল্পার
+const TX_TYPE_LABELS = {
+  deposit: "Deposit",
+  transfer_in: "Transfer In",
+  transfer_out: "Transfer Out",
+  expense: "Expense",
+  expense_refund: "Expense Refund",
+  asset_purchase: "Asset Purchase",
+  asset_sell: "Asset Sell",
+  asset_liability_paid: "Asset Liability Paid",
+  asset_liability_refund: "Asset Liability Refund",
+  liability_in: "Liability / Loan In",
+  liability_paid: "Liability Paid",
+  equity_in: "Owner Equity In",
+  equity_out: "Owner Equity Out",
+};
+
+const getTxTypeLabel = (type, direction) => {
+  if (type && TX_TYPE_LABELS[type]) return TX_TYPE_LABELS[type];
+  return String(direction).toLowerCase() === "in" ? "Deposit" : "Payment";
+};
+
+// পুরনো ডাটায় থাকা কনফিডেনশিয়াল (Ref: ObjectId) এবং কাঁচা MongoDB _id রিমুভ করার হেল্পার
 const sanitizeNote = (note, direction) => {
   const fallback =
-    String(direction).toLowerCase() === "in" ? "Incoming Deposit" : "Outgoing Expense";
+    String(direction).toLowerCase() === "in" ? "Incoming Deposit" : "Outgoing Payment";
   if (!note) return fallback;
 
   const cleaned = String(note)
@@ -255,8 +276,13 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                             <div className="font-semibold text-slate-800">
                               {sanitizeNote(tx.note, tx.direction)}
                             </div>
-                            <div className="text-[11px] text-slate-400 mt-0.5">
-                              {formatDate(tx.date)}
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[11px] text-slate-400">
+                                {formatDate(tx.date)}
+                              </span>
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                {getTxTypeLabel(tx.type, tx.direction)}
+                              </span>
                             </div>
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
@@ -299,8 +325,13 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                     inTransactions.map((tx, idx) => (
                       <tr key={tx._id || idx} className="hover:bg-emerald-50/30">
                         <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-800">
-                          {sanitizeNote(tx.note, "in")}
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-slate-800">
+                            {sanitizeNote(tx.note, "in")}
+                          </div>
+                          <span className="inline-block mt-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                            {getTxTypeLabel(tx.type, "in")}
+                          </span>
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                           {formatDate(tx.date)}
@@ -341,8 +372,13 @@ const BankTransactionsModal = ({ isOpen, onClose, bank }) => {
                     outTransactions.map((tx, idx) => (
                       <tr key={tx._id || idx} className="hover:bg-rose-50/30">
                         <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-800">
-                          {sanitizeNote(tx.note, "out")}
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-slate-800">
+                            {sanitizeNote(tx.note, "out")}
+                          </div>
+                          <span className="inline-block mt-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">
+                            {getTxTypeLabel(tx.type, "out")}
+                          </span>
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                           {formatDate(tx.date)}

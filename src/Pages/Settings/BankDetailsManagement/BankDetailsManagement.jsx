@@ -13,15 +13,28 @@ import BankTransactionsModal from "./BankTransactionsModal";
 
 const BankDetailsManagement = () => {
   const { user } = useAuth();
-  const isAdmin = String(user?.role || "").toLowerCase() === "admin";
-  const { banks, usersList, loading, submitting, deletingId, loadBanks, saveBank, deleteBank } =
-    useBankDetailsData(user, isAdmin);
+  const userRole = String(user?.role || "").toLowerCase();
+  const isAdmin =
+    userRole === "admin" ||
+    userRole === "superadmin" ||
+    userRole === "super_admin";
+
+  const {
+    banks,
+    usersList,
+    loading,
+    submitting,
+    deletingId,
+    loadBanks,
+    saveBank,
+    deleteBank,
+  } = useBankDetailsData(user, isAdmin);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBank, setEditingBank] = useState(null);
-  const [historyBank, setHistoryBank] = useState(null);
+  const [historyBankId, setHistoryBankId] = useState(null);
 
   const filteredBanks = useMemo(
     () => filterBanksList(banks, searchQuery, statusFilter),
@@ -39,6 +52,11 @@ const BankDetailsManagement = () => {
       return sum + (isNaN(bal) ? 0 : bal);
     }, 0);
   }, [filteredBanks]);
+
+  const activeHistoryBank = useMemo(() => {
+    if (!historyBankId) return null;
+    return banks.find((b) => String(b._id) === String(historyBankId)) || null;
+  }, [banks, historyBankId]);
 
   const handleSave = async (payload) => {
     const ok = await saveBank(payload, editingBank?._id);
@@ -110,7 +128,7 @@ const BankDetailsManagement = () => {
         banks={filteredBanks}
         loading={loading}
         isAdmin={isAdmin}
-        onViewHistory={(bank) => setHistoryBank(bank)}
+        onViewHistory={(bank) => setHistoryBankId(bank._id)}
         onEdit={(bank) => {
           setEditingBank(bank);
           setIsModalOpen(true);
@@ -131,9 +149,9 @@ const BankDetailsManagement = () => {
       />
 
       <BankTransactionsModal
-        isOpen={Boolean(historyBank)}
-        onClose={() => setHistoryBank(null)}
-        bank={historyBank}
+        isOpen={Boolean(activeHistoryBank)}
+        onClose={() => setHistoryBankId(null)}
+        bank={activeHistoryBank}
       />
     </div>
   );
