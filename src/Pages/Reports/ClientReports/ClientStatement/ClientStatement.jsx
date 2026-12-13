@@ -6,11 +6,16 @@ import ClientStatementSummary from './ClientStatementSummary';
 import { AlertCircle, X, Printer, PrinterCheck, Loader2 } from 'lucide-react';
 import GlobalStatementPrint from '../../../SharedPages/GlobalStatementPrint/GlobalStatementPrint';
 import IndividualOrderPrint from './IndividualOrderPrint';
+import { AuthService } from '../../../../services/auth/auth.service'; // আপনার প্রজেক্টের AuthService পাথ অনুযায়ী চেক করে নেবেন
 
 const ClientStatement = () => {
   const BASE_URL = import.meta.env.VITE_API_URL;
 
-  const [companyInfo, setCompanyInfo] = useState({});
+  const [companyInfo, setCompanyInfo] = useState({
+    name: 'MEDIDENT',
+    address: 'Mirpur, Dhaka, Bangladesh',
+    phone: '',
+  });
   const [customersList, setCustomersList] = useState([]);
   const [isCustomerLoading, setIsCustomerLoading] = useState(true);
 
@@ -33,20 +38,47 @@ const ClientStatement = () => {
 
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Fetch Company / General Info if needed (using correct endpoint if applicable, or fallback to customers/settings)
+  // Logged-in user phone & Company Info setup
   useEffect(() => {
-    // If your backend settings/company info endpoint is different, you can adjust it here.
-    // Keeping it robust so it doesn't break.
+    const currentUser = AuthService.getCurrentUser();
+    const storedPhone =
+      currentUser?.phone ||
+      currentUser?.phoneNumber ||
+      currentUser?.mobile ||
+      currentUser?.contactNumber ||
+      '';
+
+    if (storedPhone) {
+      setCompanyInfo((prev) => ({ ...prev, phone: storedPhone }));
+    } else {
+      AuthService.getMe()
+        .then((me) => {
+          const userObj = me?.user || me;
+          const fetchedPhone =
+            userObj?.phone ||
+            userObj?.phoneNumber ||
+            userObj?.mobile ||
+            userObj?.contactNumber ||
+            '';
+          if (fetchedPhone) {
+            setCompanyInfo((prev) => ({ ...prev, phone: fetchedPhone }));
+          }
+        })
+        .catch(() => {});
+    }
+
     fetch(`${BASE_URL}/customers`)
       .then((res) => (res.ok ? res.json() : null))
       .then((resData) => {
         if (resData) {
-          const info = resData.data || resData;
-          setCompanyInfo({
-            name: info.companyName || info.name || '',
-            address: info.address || info.companyAddress || '',
-            phone: info.phone || info.companyPhone || '',
-          });
+          const info = Array.isArray(resData.data || resData)
+            ? {}
+            : resData.data || resData;
+          setCompanyInfo((prev) => ({
+            name: info.companyName || info.name || prev.name,
+            address: info.address || info.companyAddress || prev.address,
+            phone: info.phone || info.companyPhone || prev.phone,
+          }));
         }
       })
       .catch((err) => console.error('Error fetching company info:', err));

@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Swal from "sweetalert2";
-import { History } from "lucide-react";
+import { History, Printer } from "lucide-react";
 
-const SingleSellList = ({ order, onSendBack }) => {
+const SingleSellList = ({ order, onSendBack, onPrintOrder }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const orderDate = order.orderDate ? new Date(order.orderDate).toLocaleDateString() : "N/A";
@@ -54,6 +54,11 @@ const SingleSellList = ({ order, onSendBack }) => {
     });
   };
 
+  const handleSinglePrintClick = () => {
+    setIsModalOpen(false);
+    onPrintOrder?.(order);
+  };
+
   return (
     <>
       <tr className="hover:bg-gray-50 transition-colors">
@@ -88,26 +93,46 @@ const SingleSellList = ({ order, onSendBack }) => {
           </span>
         </td>
         <td className="p-3 text-center">
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold rounded-lg text-xs transition shadow-sm cursor-pointer"
-          >
-            View Details
-          </button>
+          <div className="flex items-center justify-center gap-1.5">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold rounded-lg text-xs transition shadow-sm cursor-pointer"
+            >
+              View Details
+            </button>
+            <button
+              type="button"
+              onClick={handleSinglePrintClick}
+              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-xs transition shadow-sm cursor-pointer inline-flex items-center gap-1"
+              title="Print Order"
+            >
+              <Printer className="size-3.5" />
+              Print
+            </button>
+          </div>
         </td>
       </tr>
 
       {/* Modal using Portal */}
       {isModalOpen &&
         createPortal(
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex justify-center items-center z-50 p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex justify-center items-center z-50 p-4 overflow-y-auto print:hidden">
             <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto p-6 space-y-4">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 text-gray-500 cursor-pointer"
-              >
-                &times;
-              </button>
+              <div className="absolute top-4 right-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSinglePrintClick}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Printer className="size-3.5" /> Print
+                </button>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="p-2 rounded-full hover:bg-gray-100 text-gray-500 cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
 
               <h2 className="text-xl font-bold text-gray-800">
                 View Sale Order:{" "}

@@ -1,5 +1,5 @@
 // PurchaseOrderTable.jsx
-import { Search, Edit } from "lucide-react";
+import { Search, Edit, Printer } from "lucide-react";
 
 const PurchaseOrderTable = ({
   orders,
@@ -8,6 +8,7 @@ const PurchaseOrderTable = ({
   setSearchTerm,
   onStatusChange,
   onEditOrder,
+  onPrintOrder,
   suppliers = []
 }) => {
   return (
@@ -119,7 +120,7 @@ const PurchaseOrderTable = ({
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-2">
-                        {/* Edit Button: isEditable = true (Ordered & On Transit), false (Received) */}
+                        {/* Edit Button */}
                         <button
                           type="button"
                           onClick={() => isEditable && onEditOrder(order)}
@@ -134,7 +135,7 @@ const PurchaseOrderTable = ({
                           <Edit className="size-4" />
                         </button>
 
-                        {/* Status Select: Received hoye gele dropdown o disable ba lock thakbe */}
+                        {/* Status Select */}
                         <select
                           value={currentStatus}
                           disabled={isReceived}
@@ -157,6 +158,17 @@ const PurchaseOrderTable = ({
                             Received
                           </option>
                         </select>
+
+                        {/* 🟢 Individual Order Print Button */}
+                        <button
+                          type="button"
+                          onClick={() => onPrintOrder?.(order)}
+                          className="btn btn-xs bg-slate-800 hover:bg-slate-900 text-white border-0 px-2.5 gap-1 cursor-pointer"
+                          title="Print this Purchase Order"
+                        >
+                          <Printer className="size-3.5" />
+                          Print
+                        </button>
                       </div>
                     </td>
                   </tr>
