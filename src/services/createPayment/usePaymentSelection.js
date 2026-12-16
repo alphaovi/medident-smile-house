@@ -57,7 +57,7 @@ export const usePaymentSelection = (allOrders) => {
 
   return {
     selectedState, selectedCustomerId, clientName, setClientName, address,
-    cases, selectedCases, totalAmount, maxPayableAmount,
+    cases, setCases, selectedCases, totalAmount, setTotalAmount, maxPayableAmount,
     loadCustomerOrders, handleSelectState, handleSelectCustomer,
     handleSelectAll, handleSelectCase, handleTotalAmountChange,
   };

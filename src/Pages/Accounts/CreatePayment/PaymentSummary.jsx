@@ -1,9 +1,13 @@
+import { useState } from "react";
 import AccountOwnerDropdown from "./AccountOwnerDropdown";
 
 const PaymentSummary = ({
   totalAmount,
   onTotalAmountChange,
   maxPayableAmount,
+  selectedCasesCount = 0,
+  onApplyDiscount,
+  updatingDiscount = false,
   usersList = [],
   selectedOwnerId,
   onSelectOwner,
@@ -17,9 +21,23 @@ const PaymentSummary = ({
   onSubmit,
   submitting,
 }) => {
+  const [showDiscountBox, setShowDiscountBox] = useState(false);
+  const [discountInput, setDiscountInput] = useState("");
+
   const selectedAccount = userAccounts.find(
     (acc) => String(acc._id) === String(selectedBankId)
   );
+
+  const handleDiscountSubmit = async () => {
+    const amount = Number(discountInput);
+    if (!amount || amount <= 0) return;
+
+    const success = await onApplyDiscount?.(amount);
+    if (success) {
+      setDiscountInput("");
+      setShowDiscountBox(false);
+    }
+  };
 
   return (
     <div className="w-full md:w-80 bg-white border border-gray-200 rounded-lg p-5 shadow-sm flex flex-col justify-between space-y-4">
@@ -38,11 +56,82 @@ const PaymentSummary = ({
               className="w-32 text-center text-2xl font-extrabold text-gray-800 border border-gray-300 rounded-md py-1.5 px-2 focus:outline-none focus:border-sky-500"
             />
             <span className="text-sm font-bold text-gray-700">TK</span>
+
+            {/* Discount Checkbox */}
+            <label className="flex flex-col items-center cursor-pointer select-none ml-1">
+              <span className="text-[10px] font-semibold text-gray-600 mb-0.5">
+                Discount
+              </span>
+              <input
+                type="checkbox"
+                checked={showDiscountBox}
+                onChange={(e) => {
+                  setShowDiscountBox(e.target.checked);
+                  if (!e.target.checked) setDiscountInput("");
+                }}
+                className="size-4 accent-emerald-600 cursor-pointer"
+              />
+            </label>
           </div>
+
           {maxPayableAmount > 0 && (
             <p className="text-[11px] text-gray-400 mt-1">
               Max Payable: ৳{maxPayableAmount.toLocaleString()}
             </p>
+          )}
+
+          {/* Discount Input Box & Update Button */}
+          {showDiscountBox && (
+            <div className="mt-3 p-2.5 bg-amber-50/70 border border-amber-200 rounded-md text-left">
+              {selectedCasesCount !== 1 ? (
+                <p className="text-[11px] font-medium text-amber-800 text-center">
+                  Please select exactly 1 order from the table to apply a discount.
+                </p>
+              ) : (
+                <>
+                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                    Discount Amount (TK)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      max={maxPayableAmount || undefined}
+                      placeholder="Enter discount"
+                      value={discountInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "") {
+                          setDiscountInput("");
+                          return;
+                        }
+                        const num = Number(val);
+                        if (num < 0) return;
+                        if (maxPayableAmount > 0 && num > maxPayableAmount) {
+                          setDiscountInput(String(maxPayableAmount));
+                        } else {
+                          setDiscountInput(val);
+                        }
+                      }}
+                      className="flex-1 text-sm font-bold text-gray-800 bg-white border border-gray-300 rounded px-2.5 py-1.5 focus:outline-none focus:border-sky-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDiscountSubmit}
+                      disabled={
+                        updatingDiscount ||
+                        !discountInput ||
+                        Number(discountInput) <= 0 ||
+                        Number(discountInput) > maxPayableAmount
+                      }
+                      className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 disabled:bg-gray-400 text-white font-semibold text-xs rounded transition cursor-pointer"
+                    >
+                      {updatingDiscount ? "Updating..." : "Update"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
 

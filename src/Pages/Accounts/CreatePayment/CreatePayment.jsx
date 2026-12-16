@@ -27,12 +27,14 @@ const CreatePayment = () => {
     receiptFile,
     setReceiptFile,
     submitting,
+    updatingDiscount,
     maxPayableAmount,
     handleSelectState,
     handleSelectCustomer,
     handleSelectAll,
     handleSelectCase,
     handleTotalAmountChange,
+    handleApplyDiscount,
     handleSelectOwner,
     handleSubmit,
   } = useCreatePayment();
@@ -64,6 +66,9 @@ const CreatePayment = () => {
           totalAmount={totalAmount}
           onTotalAmountChange={handleTotalAmountChange}
           maxPayableAmount={maxPayableAmount}
+          selectedCasesCount={selectedCases.length}
+          onApplyDiscount={handleApplyDiscount}
+          updatingDiscount={updatingDiscount}
           usersList={usersList}
           selectedOwnerId={selectedOwnerId}
           onSelectOwner={handleSelectOwner}

@@ -185,6 +185,58 @@ export const addPaymentToSaleOrder = async (id, paymentPayload) => {
   return data;
 };
 
+// 🟢 8. Add Customer Requested Discount to Sale Order (Reads JWT from sessionStorage / localStorage)
+export const addCustomerRequestedDiscount = async (id, amount) => {
+  const findTokenFromStorage = (storage) => {
+    if (!storage) return "";
+    const direct =
+      storage.getItem("token") ||
+      storage.getItem("accessToken") ||
+      storage.getItem("medident_token");
+    if (direct) return direct;
+
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      const val = storage.getItem(key);
+      if (!val) continue;
+      if (val.startsWith("eyJ")) return val;
+      try {
+        const parsed = JSON.parse(val);
+        if (parsed?.token) return parsed.token;
+        if (parsed?.accessToken) return parsed.accessToken;
+        if (parsed?.data?.token) return parsed.data.token;
+      } catch {}
+    }
+    return "";
+  };
+
+  const token =
+    findTokenFromStorage(sessionStorage) || findTokenFromStorage(localStorage);
+
+  const response = await fetch(`${API_URL}/sales-orders/${id}/discount`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ amount: Number(amount) }),
+  });
+
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`Server error (${response.status}): Invalid response from server.`);
+  }
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to apply discount");
+  }
+
+  return data;
+};
+
 export const useSaleOrderServices = {
   createSaleOrder,
   getAllSaleOrders: fetchSaleOrders,
@@ -194,4 +246,5 @@ export const useSaleOrderServices = {
   deleteSaleOrder,
   fetchSaleDependencies,
   addPaymentToSaleOrder,
+  addCustomerRequestedDiscount,
 };
