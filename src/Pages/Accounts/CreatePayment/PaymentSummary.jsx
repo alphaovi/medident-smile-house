@@ -113,7 +113,7 @@ const PaymentSummary = ({
                           setDiscountInput(val);
                         }
                       }}
-                      className="flex-1 text-sm font-bold text-gray-800 bg-white border border-gray-300 rounded px-2.5 py-1.5 focus:outline-none focus:border-sky-500"
+                      className="flex-1 text-sm font-bold text-gray-800 bg-white border border-gray-300 rounded px-2.5 py-1.5 focus:outline-none focus:border-sky-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       type="button"
