@@ -1,4 +1,4 @@
-const ReportHeader = ({ title, subtitle, totalRecords }) => {
+const OverDueReportHeader = ({ title, subtitle, totalRecords }) => {
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-gray-200 mb-6 gap-4">
       <div>
@@ -14,4 +14,4 @@ const ReportHeader = ({ title, subtitle, totalRecords }) => {
   );
 };
 
-export default ReportHeader;
+export default OverDueReportHeader;

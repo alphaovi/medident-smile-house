@@ -14,8 +14,7 @@ const reportsMenu = [
         {
           name: "Financial Reports",
           icon: <BotMessageSquare className="size-5 shrink-0" />,
-
-          link: "/reports/client-reports",
+          link: "/reports/financial-reports",
         },
         {
           name: "Employee Reports",

@@ -23,10 +23,10 @@ const ClientStatement = () => {
   const [toDate, setToDate] = useState('2026-12-31');
   const [selectedCustomer, setSelectedCustomer] = useState('');
   const [searchCustomerText, setSearchCustomerText] = useState('');
-  
+
   const [paymentStatus, setPaymentStatus] = useState('all');
-  const [orderStatus, setOrderStatus] = useState('all'); 
-  
+  const [orderStatus, setOrderStatus] = useState('all');
+
   const [isSearched, setIsSearched] = useState(false);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [tableData, setTableData] = useState([]);
@@ -191,16 +191,19 @@ const ClientStatement = () => {
     }
   }, [selectedCustomer, fromDate, toDate, paymentStatus, orderStatus, handleFetchCustomerOrders]);
 
-  // Accurate Totals Calculation (Orders only)
+  // Accurate Totals Calculation (Orders only, considering Adjustment)
   const { totalPaid, totalUnpaid } = useMemo(() => {
     return tableData.reduce(
       (acc, curr) => {
-        const paid = curr.payments && curr.payments.length > 0
-          ? curr.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
-          : (Number(curr.paidAmount) || 0);
-        const grandTotal = Number(curr.grandTotal) || (paid + (Number(curr.dueAmount) || 0));
-        const due = Math.max(0, grandTotal - paid);
-        
+        const paid =
+          curr.payments && curr.payments.length > 0
+            ? curr.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+            : Number(curr.paidAmount) || 0;
+        const adjustment = Number(curr.customerRequestedDiscountTotal) || 0;
+        const grandTotal =
+          Number(curr.grandTotal) || paid + (Number(curr.dueAmount) || 0);
+        const due = Math.max(0, grandTotal - paid - adjustment);
+
         acc.totalPaid += paid;
         acc.totalUnpaid += due;
         return acc;
@@ -208,6 +211,36 @@ const ClientStatement = () => {
       { totalPaid: 0, totalUnpaid: 0 }
     );
   }, [tableData]);
+
+  // Product Discount Formatter (percent / fixed)
+  const formatProductDiscount = (prod) => {
+    const rawValue = prod.discountValue ?? prod.discount ?? 0;
+    const value = Number(rawValue) || 0;
+    const type = String(prod.discountType || '').toLowerCase();
+
+    if (value <= 0) {
+      return <span className="text-slate-400">-</span>;
+    }
+
+    if (type === 'percentage' || type === 'percent') {
+      return (
+        <span className="text-amber-700 font-semibold">
+          {value}% <span className="text-[10px] font-normal text-slate-500">(percent)</span>
+        </span>
+      );
+    }
+
+    if (type === 'flat' || type === 'fixed') {
+      return (
+        <span className="text-amber-700 font-semibold">
+          ৳{value.toLocaleString()}{' '}
+          <span className="text-[10px] font-normal text-slate-500">(fixed)</span>
+        </span>
+      );
+    }
+
+    return <span className="text-slate-700 font-semibold">৳{value.toLocaleString()}</span>;
+  };
 
   const handlePrint = () => {
     setIsPrintingOrder(false);
@@ -239,11 +272,13 @@ const ClientStatement = () => {
   ];
 
   const printRows = tableData.map((item, idx) => {
-    const paid = item.payments && item.payments.length > 0
-      ? item.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
-      : (Number(item.paidAmount) || 0);
-    const total = Number(item.grandTotal) || (paid + (Number(item.dueAmount) || 0));
-    const due = Math.max(0, total - paid);
+    const paid =
+      item.payments && item.payments.length > 0
+        ? item.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+        : Number(item.paidAmount) || 0;
+    const adjustment = Number(item.customerRequestedDiscountTotal) || 0;
+    const total = Number(item.grandTotal) || paid + (Number(item.dueAmount) || 0);
+    const due = Math.max(0, total - paid - adjustment);
 
     return {
       sl: idx + 1,
@@ -261,10 +296,15 @@ const ClientStatement = () => {
     { label: 'TOTAL DUE / UNPAID', value: `৳${totalUnpaid.toLocaleString()}`, isBold: true },
   ];
 
-  const modalPaidAmount = selectedOrder?.payments && selectedOrder.payments.length > 0
-    ? selectedOrder.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
-    : (Number(selectedOrder?.paidAmount) || 0);
-  const modalDueAmount = Math.max(0, (selectedOrder?.grandTotal || 0) - modalPaidAmount);
+  const modalPaidAmount =
+    selectedOrder?.payments && selectedOrder.payments.length > 0
+      ? selectedOrder.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+      : Number(selectedOrder?.paidAmount) || 0;
+  const modalAdjustmentAmount = Number(selectedOrder?.customerRequestedDiscountTotal) || 0;
+  const modalDueAmount = Math.max(
+    0,
+    (Number(selectedOrder?.grandTotal) || 0) - modalPaidAmount - modalAdjustmentAmount
+  );
 
   return (
     <div className="min-h-screen w-full bg-slate-100 text-slate-800 p-4 md:p-8 font-sans relative">
@@ -272,7 +312,10 @@ const ClientStatement = () => {
         <div className="fixed top-6 right-6 z-50 bg-rose-600 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce print:hidden">
           <AlertCircle className="w-5 h-5 text-white" />
           <span className="text-sm font-semibold">{toastMessage}</span>
-          <button onClick={() => setToastMessage(null)} className="ml-2 hover:bg-rose-700 p-1 rounded-lg cursor-pointer">
+          <button
+            onClick={() => setToastMessage(null)}
+            className="ml-2 hover:bg-rose-700 p-1 rounded-lg cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -322,7 +365,9 @@ const ClientStatement = () => {
         {isLoadingOrders ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-20 flex flex-col items-center justify-center shadow-xl w-full print:hidden">
             <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-            <p className="text-slate-600 font-semibold text-sm">Loading customer orders, please wait...</p>
+            <p className="text-slate-600 font-semibold text-sm">
+              Loading customer orders, please wait...
+            </p>
           </div>
         ) : (
           isSearched && (
@@ -353,7 +398,10 @@ const ClientStatement = () => {
             clientInfo={{
               name: selectedCustomerObj?.name || '',
               address: autoAddress,
-              accountId: selectedCustomerObj?.customId || selectedCustomer?.slice(-8).toUpperCase() || '',
+              accountId:
+                selectedCustomerObj?.customId ||
+                selectedCustomer?.slice(-8).toUpperCase() ||
+                '',
             }}
             metaInfo={{
               periodFrom: fromDate,
@@ -386,41 +434,56 @@ const ClientStatement = () => {
                 <h3 className="text-lg font-bold">Order Details</h3>
                 <p className="text-xs text-slate-400">Order ID: {selectedOrder._id}</p>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="bg-slate-800 hover:bg-slate-700 p-2 rounded-full cursor-pointer">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="bg-slate-800 hover:bg-slate-700 p-2 rounded-full cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6 flex-1">
-              {/* Order Meta info: Order Date -> Order Status -> Grand Total -> Total Paid -> Due Amount */}
+              {/* Order Meta info */}
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-sm">
                 <div>
                   <p className="text-[11px] text-slate-400 font-bold">Order Date</p>
                   <p className="font-semibold text-slate-800 text-xs mt-0.5">
-                    {selectedOrder.orderDate ? new Date(selectedOrder.orderDate).toLocaleDateString('en-GB') : '-'}
+                    {selectedOrder.orderDate
+                      ? new Date(selectedOrder.orderDate).toLocaleDateString('en-GB')
+                      : '-'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-bold">Order Status</p>
-                  <p className="font-semibold text-blue-600 uppercase text-xs mt-0.5">{selectedOrder.status || '-'}</p>
+                  <p className="font-semibold text-blue-600 uppercase text-xs mt-0.5">
+                    {selectedOrder.status || '-'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-bold">Grand Total</p>
-                  <p className="font-semibold text-slate-800 text-xs mt-0.5">৳{selectedOrder.grandTotal || 0}</p>
+                  <p className="font-semibold text-slate-800 text-xs mt-0.5">
+                    ৳{Number(selectedOrder.grandTotal || 0).toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-bold">Total Paid</p>
-                  <p className="font-semibold text-emerald-600 text-xs mt-0.5">৳{modalPaidAmount}</p>
+                  <p className="font-semibold text-emerald-600 text-xs mt-0.5">
+                    ৳{modalPaidAmount.toLocaleString()}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-bold">Due Amount</p>
-                  <p className="font-semibold text-rose-600 text-xs mt-0.5">৳{modalDueAmount}</p>
+                  <p className="font-semibold text-rose-600 text-xs mt-0.5">
+                    ৳{modalDueAmount.toLocaleString()}
+                  </p>
                 </div>
               </div>
 
-              {/* Products List Section (Top) */}
+              {/* Products List Section */}
               <div>
-                <h4 className="font-bold text-slate-800 mb-3 text-sm uppercase tracking-wider">Products List</h4>
+                <h4 className="font-bold text-slate-800 mb-3 text-sm uppercase tracking-wider">
+                  Products List
+                </h4>
                 <div className="border border-slate-200 rounded-2xl overflow-hidden">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
@@ -428,6 +491,7 @@ const ClientStatement = () => {
                         <th className="p-3">Product</th>
                         <th className="p-3 text-center">Qty</th>
                         <th className="p-3 text-right">Unit Price</th>
+                        <th className="p-3 text-right">Discount</th>
                         <th className="p-3 text-right">Total</th>
                       </tr>
                     </thead>
@@ -437,9 +501,16 @@ const ClientStatement = () => {
                           <td className="p-3 font-medium text-slate-800">
                             {prod.product?.name || prod.product || 'Product Item'}
                           </td>
-                          <td className="p-3 text-center">{prod.quantity || prod.orderQty || 0}</td>
-                          <td className="p-3 text-right">৳{prod.unitPrice || 0}</td>
-                          <td className="p-3 text-right font-bold">৳{prod.afterDiscount || prod.totalPrice || 0}</td>
+                          <td className="p-3 text-center">
+                            {prod.quantity || prod.orderQty || 0}
+                          </td>
+                          <td className="p-3 text-right">
+                            ৳{Number(prod.unitPrice || 0).toLocaleString()}
+                          </td>
+                          <td className="p-3 text-right">{formatProductDiscount(prod)}</td>
+                          <td className="p-3 text-right font-bold">
+                            ৳{Number(prod.afterDiscount || prod.totalPrice || 0).toLocaleString()}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -447,39 +518,43 @@ const ClientStatement = () => {
                 </div>
               </div>
 
-              {/* Payments History Section with Total Footer (Bottom) */}
-              <div>
-                <h4 className="font-bold text-slate-800 mb-3 text-sm uppercase tracking-wider">Payment History</h4>
+              {/* Payments History Section with clean spacing */}
+              <div className="pt-1">
+                <h4 className="font-bold text-slate-800 mb-3 text-sm uppercase tracking-wider">
+                  Payment History
+                </h4>
                 {selectedOrder.payments && selectedOrder.payments.length > 0 ? (
                   <div className="border border-slate-200 rounded-2xl overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-emerald-50 text-emerald-900 font-bold border-b border-slate-200">
-                          <th className="p-3">Payment Date</th>
-                          <th className="p-3">Method</th>
-                          <th className="p-3 text-right">Amount Paid</th>
+                          <th className="py-3 px-4 w-1/3">Payment Date</th>
+                          <th className="py-3 px-4 w-1/3">Method</th>
+                          <th className="py-3 px-4 text-right w-1/3">Amount Paid</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {selectedOrder.payments.map((pay, pIdx) => (
-                          <tr key={pIdx}>
-                            <td className="p-3 font-medium text-slate-800">
-                              {pay.date ? new Date(pay.date).toLocaleDateString('en-GB') : '-'}
+                          <tr key={pIdx} className="hover:bg-slate-50/60">
+                            <td className="py-3 px-4 font-medium text-slate-800">
+                              {pay.date
+                                ? new Date(pay.date).toLocaleDateString('en-GB')
+                                : '-'}
                             </td>
-                            <td className="p-3 font-medium text-slate-600">{pay.paymentMethod || 'Cash'}</td>
-                            <td className="p-3 text-right font-extrabold text-emerald-600">৳{pay.amount || 0}</td>
+                            <td className="py-3 px-4 font-medium text-slate-600">
+                              {pay.paymentMethod || 'Cash'}
+                            </td>
+                            <td className="py-3 px-4 text-right font-extrabold text-emerald-600">
+                              ৳{Number(pay.amount || 0).toLocaleString()}
+                            </td>
                           </tr>
                         ))}
-                        {/* Total Paid Row inside Modal Table */}
-                        <tr className="bg-emerald-50/80 font-bold border-t border-slate-200">
-                          <td colSpan={2} className="p-3 text-right text-emerald-900">Total Paid:</td>
-                          <td className="p-3 text-right font-black text-emerald-700">৳{modalPaidAmount.toLocaleString()}</td>
-                        </tr>
+                        
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-400">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-center text-xs text-slate-400">
                     No payment records found for this order.
                   </div>
                 )}

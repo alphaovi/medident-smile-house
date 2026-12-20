@@ -14,6 +14,7 @@ import loginRoutes from "./login.routes";
 import PrivateRoute from "./PrivateRoute/PrivateRoute";
 import accountsRoutes from "./accounts.routes";
 import profitAndLossRoute from "./profitAndLoss.routes";
+import financialReportsRoutes from "./financialReports.routes";
 
 const router = createBrowserRouter([
  ...loginRoutes,
@@ -35,6 +36,7 @@ const router = createBrowserRouter([
       ...accountsRoutes,
       // Clients Report
       ...clientsReportsRoutes,
+      ...financialReportsRoutes,
       ...profitAndLossRoute,
 
       

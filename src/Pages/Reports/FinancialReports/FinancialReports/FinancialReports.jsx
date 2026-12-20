@@ -23,7 +23,7 @@ const FinancialReports = () => {
       id: 'expense',
       title: 'Expense Report',
       description: 'Monitor operational costs, vendor payouts, and overheads.',
-      route: '/reports/financial/expense-report',
+      route: '/reports/financial-reports/expense-report',
       badge: 'Costs',
       badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
       iconBg: 'bg-rose-500',
