@@ -7,6 +7,7 @@ import reportsMenu from "./reports.menu";
 import sellMenu from "./sell.menu";
 import settingsMenu from "./settings.menu";
 
+
 const navItems = [
   ...dashboardMenu,
   ...productMenu,
@@ -16,6 +17,7 @@ const navItems = [
   ...AccountsMenu,
   ...reportsMenu,
   ...settingsMenu,
+  
 ];
 
 export default navItems;

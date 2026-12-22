@@ -1,5 +1,6 @@
 import FinancialReports from "../Reports/FinancialReports/FinancialReports/FinancialReports";
 import FinancialExpenseReports from "../Reports/FinancialReports/FinancialExpenseReports/FinancialExpenseReports"
+import CashBooks from "../Reports/FinancialReports/CashBooks/CashBooks";
 const financialReportsRoutes = [ 
 
     {
@@ -9,7 +10,11 @@ const financialReportsRoutes = [
     {
         path: "/reports/financial-reports/expense-report",
         element: <FinancialExpenseReports></FinancialExpenseReports>
-    }
+    }, 
+    {
+        path: "/report/financial/cash-books",
+        element: <CashBooks></CashBooks>
+    }, 
 ]
 
 export default financialReportsRoutes;
