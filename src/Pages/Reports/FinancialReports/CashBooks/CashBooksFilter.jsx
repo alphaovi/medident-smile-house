@@ -76,7 +76,7 @@ const CashBooksFilter = ({
                 : "bg-indigo-600 hover:bg-indigo-700 text-white"
             }`}
           >
-            {loading && isDetailsActive ? "Loading..." : "Details"}
+            {loading && isDetailsActive ? "Loading..." : "Show Details"}
           </button>
         </div>
       </div>

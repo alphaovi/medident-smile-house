@@ -55,6 +55,12 @@ const formatDisplayTime = (value) => {
   });
 };
 
+const formatMoney = (num) =>
+  Number(num || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
 const getIdStr = (val) => {
   if (!val) return "";
   if (typeof val === "object") return String(val._id || val.id || "");
@@ -89,6 +95,50 @@ const formatTypeLabel = (type) => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+const IN_TYPES = new Set([
+  "in",
+  "deposit",
+  "credit",
+  "equity",
+  "capital",
+  "investment",
+  "opening",
+  "opening_balance",
+  "initial",
+  "initial_balance",
+  "sale",
+  "sale_payment",
+  "loan_repayment",
+  "cash_liability",
+  "transfer_in",
+]);
+
+const OUT_TYPES = new Set([
+  "out",
+  "withdraw",
+  "withdrawal",
+  "debit",
+  "expense",
+  "loan",
+  "liability_payment",
+  "paid_liability",
+  "purchase",
+  "salary",
+  "advance",
+  "transfer_out",
+]);
+
+const resolveDirection = (tx) => {
+  const dir = String(tx.direction || "").trim().toLowerCase();
+  const type = String(tx.type || "").trim().toLowerCase();
+
+  if (dir === "in" || dir === "credit") return { isIn: true, isOut: false };
+  if (dir === "out" || dir === "debit") return { isIn: false, isOut: true };
+  if (IN_TYPES.has(type)) return { isIn: true, isOut: false };
+  if (OUT_TYPES.has(type)) return { isIn: false, isOut: true };
+  return { isIn: false, isOut: false };
+};
+
 const todayStr = getLocalDateStr(new Date());
 
 const isInRange = (dateStr, from, to) =>
@@ -112,6 +162,8 @@ const CashBooks = () => {
     totalCashIn: 0,
     totalCashOut: 0,
     balance: 0,
+    openingAdjustment: 0,
+    totalCurrentBankBalance: 0,
   });
 
   const loadCashBooks = useCallback(async (fDate, tDate, mode = "daily") => {
@@ -128,10 +180,13 @@ const CashBooks = () => {
     try {
       const isDetailsMode = mode === "details";
 
-      // Summary মোডে শুধু bank + transactions লোড হবে; Details মোডে Expense-ও লোড হবে
       const [banksRaw, transactionsRaw, expensesRaw] = await Promise.all([
         bankDetailService.getAllBankDetails().catch(() => []),
-        bankDetailService.fetchAllBankTransactions().catch(() => []),
+        bankDetailService
+          .fetchAllBankTransactions({ limit: 5000 })
+          .catch(() =>
+            bankDetailService.fetchAllBankTransactions().catch(() => [])
+          ),
         isDetailsMode
           ? getApprovedExpenseReports().catch(() => [])
           : Promise.resolve([]),
@@ -151,9 +206,12 @@ const CashBooks = () => {
         });
       }
 
-      // Bank _id => নাম ম্যাপিং
+      // Bank _id => নাম ম্যাপিং ও আসল মোট বর্তমান ব্যালেন্স
       const bankMap = new Map();
+      let totalCurrentBankBalance = 0;
+
       banks.forEach((b) => {
+        totalCurrentBankBalance += Number(b.currentBalance ?? b.balance ?? 0);
         const id = getIdStr(b);
         if (id) {
           const name = b.bankName || b.name || "Bank Account";
@@ -186,6 +244,8 @@ const CashBooks = () => {
         });
       }
 
+      let allRecordedIn = 0;
+      let allRecordedOut = 0;
       let prevCashIn = 0;
       let prevCashOut = 0;
 
@@ -211,7 +271,8 @@ const CashBooks = () => {
         const mainAccount =
           getBankLabel(tx.bankAccount || tx.bankId || tx.bank) ||
           getBankLabel(matchedExpense?.paidFrom) ||
-          "Unknown Account";
+          getBankLabel(isIn ? tx.toAccount : tx.fromAccount) ||
+          "Other / Unassigned Account";
         const fromAccount = getBankLabel(tx.fromAccount);
         const toAccount = getBankLabel(tx.toAccount);
 
@@ -268,25 +329,20 @@ const CashBooks = () => {
         const amt = Number(tx.amount || 0);
         if (amt <= 0) return;
 
+        const { isIn, isOut } = resolveDirection(tx);
+        if (!isIn && !isOut) return;
+
         const dStr = getLocalDateStr(tx.date || tx.createdAt);
-        const dir = String(tx.direction || "").toLowerCase();
-        const type = String(tx.type || "").toLowerCase();
-
-        const isIn =
-          dir === "in" ||
-          type === "in" ||
-          type === "deposit" ||
-          type === "credit";
-        const isOut =
-          dir === "out" ||
-          type === "out" ||
-          type === "withdraw" ||
-          type === "debit";
-
-        const label = getBankLabel(tx.bankAccount || tx.bankId || tx.bank);
-        if (!label) return;
+        const label =
+          getBankLabel(
+            tx.bankAccount ||
+              tx.bankId ||
+              tx.bank ||
+              (isIn ? tx.toAccount : tx.fromAccount)
+          ) || "Other / Unassigned Account";
 
         if (isIn) {
+          allRecordedIn += amt;
           if (isInRange(dStr, fDate, tDate)) {
             addIn(label, amt);
             if (isDetailsMode) detailInRows.push(buildDetailRow(tx, true));
@@ -294,6 +350,7 @@ const CashBooks = () => {
             prevCashIn += amt;
           }
         } else if (isOut) {
+          allRecordedOut += amt;
           if (isInRange(dStr, fDate, tDate)) {
             addOut(label, amt);
             if (isDetailsMode) detailOutRows.push(buildDetailRow(tx, false));
@@ -309,7 +366,12 @@ const CashBooks = () => {
       detailInRows.sort(sortByDateAsc);
       detailOutRows.sort(sortByDateAsc);
 
-      const previousBalance = prevCashIn - prevCashOut;
+      // Opening / Unrecorded Balance = আসল ব্যাংক ব্যালেন্স - সব রেকর্ডকৃত ট্রানজ্যাকশনের নিট যোগফল
+      const allTxNet = allRecordedIn - allRecordedOut;
+      const openingAdjustment =
+        banks.length > 0 ? totalCurrentBankBalance - allTxNet : 0;
+
+      const previousBalance = openingAdjustment + (prevCashIn - prevCashOut);
 
       const incomeRows = Array.from(inByAccount.entries())
         .filter(([, amount]) => amount > 0)
@@ -339,6 +401,8 @@ const CashBooks = () => {
         totalCashIn,
         totalCashOut,
         balance,
+        openingAdjustment,
+        totalCurrentBankBalance,
       });
     } catch (err) {
       setError(err?.message || "Failed to load cash books data.");
@@ -415,6 +479,15 @@ const CashBooks = () => {
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-md px-4 py-3 mb-4 print:hidden">
           {error}
+        </div>
+      )}
+
+      {!loading && Math.abs(reportData.openingAdjustment) > 0.01 && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-md px-4 py-2.5 mb-4 print:hidden">
+          Opening / unrecorded bank balance adjustment of{" "}
+          <strong>৳{formatMoney(reportData.openingAdjustment)}</strong> is
+          included in <strong>Previous Balance</strong> to match your total
+          account balance (৳{formatMoney(reportData.totalCurrentBankBalance)}).
         </div>
       )}
 
