@@ -4,7 +4,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Eye,
-  FileSpreadsheet,
+  
   MinusCircle,
   PieChart,
   PlusCircle,
@@ -109,6 +109,12 @@ const AccountsMenu = [
           },
           
         ],
+      },
+      {
+        name: "Loan ",
+        icon: <PieChart className="size-4 shrink-0" />,
+        link: "/accounts/manage-loan",
+        
       },
     ],
   },

@@ -1,298 +1,440 @@
-import React, { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import CashBooksFilter from "./CashBooksFilter";
 import CashBooksTable from "./CashBooksTable";
 
-// Tomar folder path onujayi import path-gulo check kore nio
-import { fetchSaleOrders } from "../../../../services/saleOrderService/useSaleOrderServices";
-import { LiabilityService } from "../../../../services/liability/liability.service";
-import { getApprovedExpenseReports } from "../../../../services/expense/expense.api";
+// তোমার ফোল্ডার পাথ অনুযায়ী মিলিয়ে নিও
 import { bankDetailService } from "../../../../services/bankDetail/bankDetailService";
-import { employeeSettingService } from "../../../../services/useEmployeeServices";
+import { getApprovedExpenseReports } from "../../../../services/expense/expense.api";
 
 const toArray = (res) => {
-    if (Array.isArray(res)) return res;
-    if (Array.isArray(res?.data)) return res.data;
-    if (Array.isArray(res?.result)) return res.result;
-    return [];
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.result)) return res.result;
+  if (Array.isArray(res?.transactions)) return res.transactions;
+  if (Array.isArray(res?.expenses)) return res.expenses;
+  return [];
 };
 
 const getLocalDateStr = (value) => {
-    if (!value) return "";
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return "";
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const formatDisplayDate = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatDisplayTime = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+  if (
+    d.getUTCHours() === 0 &&
+    d.getUTCMinutes() === 0 &&
+    d.getUTCSeconds() === 0 &&
+    d.getUTCMilliseconds() === 0
+  ) {
+    return "";
+  }
+  return d.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const getIdStr = (val) => {
+  if (!val) return "";
+  if (typeof val === "object") return String(val._id || val.id || "");
+  return String(val);
+};
+
+// Populated object হলে নাম বের করবে, raw ObjectId string দেখাবে না
+const getObjectLabel = (val) => {
+  if (!val) return "";
+  if (typeof val === "object") {
+    return (
+      val.name ||
+      val.fullName ||
+      val.title ||
+      val.groupName ||
+      val.typeName ||
+      val.label ||
+      val.bankName ||
+      val.email ||
+      ""
+    );
+  }
+  const str = String(val).trim();
+  if (/^[a-f\d]{24}$/i.test(str)) return "";
+  return str;
+};
+
+const formatTypeLabel = (type) => {
+  if (!type) return "Transaction";
+  return String(type)
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
 const todayStr = getLocalDateStr(new Date());
 
 const isInRange = (dateStr, from, to) =>
-    Boolean(dateStr && dateStr >= from && dateStr <= to);
+  Boolean(dateStr && dateStr >= from && dateStr <= to);
 
 const isBeforeDate = (dateStr, from) => Boolean(dateStr && dateStr < from);
 
 const CashBooks = () => {
-    const [fromDate, setFromDate] = useState(todayStr);
-    const [toDate, setToDate] = useState(todayStr);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [searched, setSearched] = useState(false);
+  const [fromDate, setFromDate] = useState(todayStr);
+  const [toDate, setToDate] = useState(todayStr);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [viewMode, setViewMode] = useState("daily"); // 'daily' | 'range' | 'details'
 
-    const [reportData, setReportData] = useState({
-        incomeRows: [],
-        expenseRows: [],
-        totalIncome: 0,
-        totalExpense: 0,
-        balance: 0,
-    });
+  const [reportData, setReportData] = useState({
+    incomeRows: [],
+    expenseRows: [],
+    detailInRows: [],
+    detailOutRows: [],
+    previousBalance: 0,
+    totalCashIn: 0,
+    totalCashOut: 0,
+    balance: 0,
+  });
 
-    const handleSearch = useCallback(async () => {
-        if (!fromDate || !toDate) return;
-        if (fromDate > toDate) {
-            setError("From Date cannot be greater than To Date.");
-            return;
-        }
+  const loadCashBooks = useCallback(async (fDate, tDate, mode = "daily") => {
+    if (!fDate || !tDate) return;
+    if (fDate > tDate) {
+      setError("From Date cannot be greater than To Date.");
+      return;
+    }
 
-        setLoading(true);
-        setError("");
+    setLoading(true);
+    setError("");
+    setViewMode(mode);
 
-        try {
-            const [
-                salesRaw,
-                cashLiabilitiesRaw,
-                expensesRaw,
-                banksRaw,
-                employeesRaw,
-            ] = await Promise.all([
-                fetchSaleOrders().catch(() => []),
-                LiabilityService.getCashLiabilities().catch(() => []),
-                getApprovedExpenseReports().catch(() => []),
-                bankDetailService.getAllBankDetails().catch(() => []),
-                employeeSettingService.getAllEmployees().catch(() => []),
-            ]);
+    try {
+      const isDetailsMode = mode === "details";
 
-            const sales = toArray(salesRaw);
-            const cashLiabilities = toArray(cashLiabilitiesRaw);
-            const expenses = toArray(expensesRaw);
-            const banks = toArray(banksRaw);
-            const employees = toArray(employeesRaw);
+      // Summary মোডে শুধু bank + transactions লোড হবে; Details মোডে Expense-ও লোড হবে
+      const [banksRaw, transactionsRaw, expensesRaw] = await Promise.all([
+        bankDetailService.getAllBankDetails().catch(() => []),
+        bankDetailService.fetchAllBankTransactions().catch(() => []),
+        isDetailsMode
+          ? getApprovedExpenseReports().catch(() => [])
+          : Promise.resolve([]),
+      ]);
 
-            // ----- Trackers for selected date range (fromDate -> toDate) -----
-            let bankAndCashIn = 0;
-            let cashLiabilityIn = 0;
+      const banks = toArray(banksRaw);
+      let transactions = toArray(transactionsRaw);
+      const expenses = toArray(expensesRaw);
 
-            let expenseOut = 0;
-            let paidLiabilitiesOut = 0;
-            let borrowAdvanceOut = 0;
-
-            // ----- Trackers for Previous Balance (strictly BEFORE fromDate) -----
-            let prevIncome = 0;
-            let prevExpense = 0;
-
-            // 1. Bank & Cash In (Sales payments / received cash)
-            sales.forEach((sale) => {
-                const payments = Array.isArray(sale.payments) ? sale.payments : null;
-                if (payments && payments.length > 0) {
-                    payments.forEach((p) => {
-                        const amt = Number(p.amount || p.paidAmount || 0);
-                        if (amt <= 0) return;
-                        const dStr = getLocalDateStr(p.date || p.paidAt || p.createdAt || sale.createdAt);
-                        if (isInRange(dStr, fromDate, toDate)) bankAndCashIn += amt;
-                        else if (isBeforeDate(dStr, fromDate)) prevIncome += amt;
-                    });
-                } else {
-                    const amt = Number(sale.paidAmount || sale.receivedAmount || 0);
-                    if (amt <= 0) return;
-                    const dStr = getLocalDateStr(sale.saleDate || sale.date || sale.createdAt);
-                    if (isInRange(dStr, fromDate, toDate)) bankAndCashIn += amt;
-                    else if (isBeforeDate(dStr, fromDate)) prevIncome += amt;
-                }
+      if (transactions.length === 0) {
+        banks.forEach((bank) => {
+          if (Array.isArray(bank.transactions)) {
+            bank.transactions.forEach((tx) => {
+              transactions.push({ ...tx, bankAccount: bank });
             });
-
-            // Include direct bank deposits if bankDetail records store transactions
-            banks.forEach((bank) => {
-                if (Array.isArray(bank.transactions)) {
-                    bank.transactions.forEach((tx) => {
-                        const amt = Number(tx.amount || 0);
-                        if (amt <= 0) return;
-                        const dStr = getLocalDateStr(tx.date || tx.createdAt);
-                        const type = String(tx.type || "").toLowerCase();
-                        if (type === "in" || type === "deposit" || type === "credit") {
-                            if (isInRange(dStr, fromDate, toDate)) bankAndCashIn += amt;
-                            else if (isBeforeDate(dStr, fromDate)) prevIncome += amt;
-                        }
-                    });
-                }
-            });
-
-            // 2. Cash Liabilities (Cash borrowed = Cash In; Repayments = Paid Liabilities / Cash Out)
-            cashLiabilities.forEach((item) => {
-                const principalAmt = Number(item.amount || item.totalAmount || item.loanAmount || 0);
-                const takeDate = getLocalDateStr(item.date || item.createdAt);
-
-                if (principalAmt > 0) {
-                    if (isInRange(takeDate, fromDate, toDate)) cashLiabilityIn += principalAmt;
-                    else if (isBeforeDate(takeDate, fromDate)) prevIncome += principalAmt;
-                }
-
-                if (Array.isArray(item.payments)) {
-                    item.payments.forEach((pay) => {
-                        const payAmt = Number(pay.amount || pay.paidAmount || 0);
-                        if (payAmt <= 0) return;
-                        const payDate = getLocalDateStr(pay.date || pay.paymentDate || pay.createdAt);
-                        if (isInRange(payDate, fromDate, toDate)) paidLiabilitiesOut += payAmt;
-                        else if (isBeforeDate(payDate, fromDate)) prevExpense += payAmt;
-                    });
-                }
-            });
-
-            // 3. Approved Expenses (Cash Out)
-            expenses.forEach((exp) => {
-                const amt = Number(exp.amount || exp.totalAmount || 0);
-                if (amt <= 0) return;
-                const dStr = getLocalDateStr(exp.date || exp.expenseDate || exp.createdAt);
-                if (isInRange(dStr, fromDate, toDate)) expenseOut += amt;
-                else if (isBeforeDate(dStr, fromDate)) prevExpense += amt;
-            });
-
-            // 4. Employee Borrow / Advance (from employee.advanceLoan array)
-            employees.forEach((emp) => {
-                const loans = Array.isArray(emp.advanceLoan)
-                    ? emp.advanceLoan
-                    : Array.isArray(emp.advanceLoans)
-                        ? emp.advanceLoans
-                        : Array.isArray(emp.advances)
-                            ? emp.advances
-                            : [];
-
-                loans.forEach((loan) => {
-                    // Advance/Loan given to employee = Cash Out (Borrow / Advance)
-                    const givenAmt = Number(loan.amount || loan.loanAmount || loan.totalAmount || 0);
-                    const givenDate = getLocalDateStr(loan.date || loan.createdAt);
-                    if (givenAmt > 0) {
-                        if (isInRange(givenDate, fromDate, toDate)) borrowAdvanceOut += givenAmt;
-                        else if (isBeforeDate(givenDate, fromDate)) prevExpense += givenAmt;
-                    }
-
-                    // Repayments made by employee = Cash In (Bank & Cash)
-                    if (Array.isArray(loan.payments)) {
-                        loan.payments.forEach((pay) => {
-                            const payAmt = Number(pay.amount || pay.paidAmount || 0);
-                            if (payAmt <= 0) return;
-                            const payDate = getLocalDateStr(pay.date || pay.paymentDate || pay.createdAt);
-                            if (isInRange(payDate, fromDate, toDate)) bankAndCashIn += payAmt;
-                            else if (isBeforeDate(payDate, fromDate)) prevIncome += payAmt;
-                        });
-                    }
-                });
-            });
-
-            // Previous Balance (Income - Expense before fromDate; default 0)
-            const previousBalance = prevIncome - prevExpense || 0;
-
-            const incomeRows = [
-                { label: "Bank & Cash", amount: bankAndCashIn },
-                { label: "Cash Liabilities", amount: cashLiabilityIn },
-                { label: "Previous Balance", amount: previousBalance },
-            ];
-
-            const expenseRows = [
-                { label: "Expense", amount: expenseOut },
-                { label: "Paid Liabilities", amount: paidLiabilitiesOut },
-                { label: "Borrow / Advance", amount: borrowAdvanceOut },
-            ];
-
-            const totalIncome = incomeRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-            const totalExpense = expenseRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-            const balance = totalIncome - totalExpense;
-
-            setReportData({
-                incomeRows,
-                expenseRows,
-                totalIncome,
-                totalExpense,
-                balance,
-            });
-            setSearched(true);
-        } catch (err) {
-            setError(err?.message || "Failed to load cash books data.");
-        } finally {
-            setLoading(false);
-        }
-    }, [fromDate, toDate]);
-
-    const handleReset = () => {
-        setFromDate(todayStr);
-        setToDate(todayStr);
-        setError("");
-        setSearched(false);
-        setReportData({
-            incomeRows: [],
-            expenseRows: [],
-            totalIncome: 0,
-            totalExpense: 0,
-            balance: 0,
+          }
         });
-    };
+      }
 
-    const handlePrint = () => {
-        window.print();
-    };
+      // Bank _id => নাম ম্যাপিং
+      const bankMap = new Map();
+      banks.forEach((b) => {
+        const id = getIdStr(b);
+        if (id) {
+          const name = b.bankName || b.name || "Bank Account";
+          const acc = b.accountName ? ` (${b.accountName})` : "";
+          bankMap.set(id, `${name}${acc}`);
+        }
+      });
 
-    return (
-        <div className="p-4 sm:p-6 max-w-6xl mx-auto">
-            {/* Top Bar with Title & Print Statement Button */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 print:hidden">
-                <h1 className="text-2xl font-bold text-gray-900">Cash Books</h1>
+      const getBankLabel = (bankRef) => {
+        if (!bankRef) return "";
+        if (typeof bankRef === "object") {
+          const name = bankRef.bankName || bankRef.name;
+          const acc = bankRef.accountName ? ` (${bankRef.accountName})` : "";
+          if (name) return `${name}${acc}`;
+          const nestedId = getIdStr(bankRef);
+          if (nestedId && bankMap.has(nestedId)) return bankMap.get(nestedId);
+          return "";
+        }
+        const id = String(bankRef);
+        if (bankMap.has(id)) return bankMap.get(id);
+        return "";
+      };
 
-                <button
-                    type="button"
-                    onClick={handlePrint}
-                    disabled={!searched}
-                    className="bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium px-4 py-2 rounded-md transition disabled:opacity-40 cursor-pointer"
-                >
-                    Print Statement
-                </button>
-            </div>
+      // Expense _id => Expense অবজেক্ট ম্যাপিং (referenceId দিয়ে ম্যাচ করার জন্য)
+      const expenseMap = new Map();
+      if (isDetailsMode) {
+        expenses.forEach((exp) => {
+          const id = getIdStr(exp);
+          if (id) expenseMap.set(id, exp);
+        });
+      }
 
-            {/* Date-to-Date Filter */}
-            <CashBooksFilter
-                fromDate={fromDate}
-                toDate={toDate}
-                onFromDateChange={setFromDate}
-                onToDateChange={setToDate}
-                onSearch={handleSearch}
-                onReset={handleReset}
-                loading={loading}
-            />
+      let prevCashIn = 0;
+      let prevCashOut = 0;
 
-            {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-md px-4 py-3 mb-4 print:hidden">
-                    {error}
-                </div>
-            )}
+      const inByAccount = new Map();
+      const outByAccount = new Map();
+      const detailInRows = [];
+      const detailOutRows = [];
 
-            {/* Statement Table */}
-            {searched ? (
-                <CashBooksTable
-                    incomeRows={reportData.incomeRows}
-                    expenseRows={reportData.expenseRows}
-                    totalIncome={reportData.totalIncome}
-                    totalExpense={reportData.totalExpense}
-                    balance={reportData.balance}
-                    fromDate={fromDate}
-                    toDate={toDate}
-                />
-            ) : (
-                <div className="bg-white border border-dashed border-gray-300 rounded-lg p-10 text-center text-gray-500 text-sm print:hidden">
-                    Select <strong>From Date</strong> and <strong>To Date</strong>, then
-                    click <strong>Search</strong> to view the Cash Books statement.
-                </div>
-            )}
+      const addIn = (label, amt) => {
+        if (!label || amt <= 0) return;
+        inByAccount.set(label, (inByAccount.get(label) || 0) + amt);
+      };
+
+      const addOut = (label, amt) => {
+        if (!label || amt <= 0) return;
+        outByAccount.set(label, (outByAccount.get(label) || 0) + amt);
+      };
+
+      const buildDetailRow = (tx, isIn) => {
+        const refId = getIdStr(tx.referenceId);
+        const matchedExpense = refId ? expenseMap.get(refId) : null;
+
+        const mainAccount =
+          getBankLabel(tx.bankAccount || tx.bankId || tx.bank) ||
+          getBankLabel(matchedExpense?.paidFrom) ||
+          "Unknown Account";
+        const fromAccount = getBankLabel(tx.fromAccount);
+        const toAccount = getBankLabel(tx.toAccount);
+
+        const accountText = isIn
+          ? fromAccount && fromAccount !== (toAccount || mainAccount)
+            ? `${fromAccount} → ${toAccount || mainAccount}`
+            : `To: ${toAccount || mainAccount}`
+          : toAccount && toAccount !== (fromAccount || mainAccount)
+            ? `${fromAccount || mainAccount} → ${toAccount}`
+            : `From: ${fromAccount || mainAccount}`;
+
+        const expGroup = matchedExpense
+          ? getObjectLabel(matchedExpense.expenseGroup)
+          : "";
+        const expType = matchedExpense
+          ? getObjectLabel(matchedExpense.expenseType)
+          : "";
+        const expPaidBy = matchedExpense
+          ? getObjectLabel(matchedExpense.paidBy)
+          : "";
+        const expNotes = matchedExpense
+          ? String(matchedExpense.notes || matchedExpense.note || "").trim()
+          : "";
+        const expStatus = matchedExpense?.status
+          ? String(matchedExpense.status)
+          : "";
+
+        const rawDate = tx.date || tx.createdAt;
+        const typeLabel = formatTypeLabel(
+          tx.type || (isIn ? "deposit" : "expense")
+        );
+        const purposeTitle =
+          [expGroup, expType].filter(Boolean).join(" / ") || typeLabel;
+
+        return {
+          id: getIdStr(tx) || `${refId}-${rawDate}-${tx.amount}`,
+          rawDate,
+          dateText: formatDisplayDate(rawDate),
+          timeText: formatDisplayTime(rawDate),
+          type: tx.type || (isIn ? "in" : "out"),
+          typeLabel,
+          purposeTitle,
+          accountText,
+          note: String(tx.note || tx.notes || "").trim(),
+          expenseNotes: expNotes,
+          paidBy: expPaidBy,
+          expenseStatus: expStatus,
+          refShort: refId ? refId.slice(-6).toUpperCase() : "",
+          amount: Number(tx.amount || 0),
+        };
+      };
+
+      transactions.forEach((tx) => {
+        const amt = Number(tx.amount || 0);
+        if (amt <= 0) return;
+
+        const dStr = getLocalDateStr(tx.date || tx.createdAt);
+        const dir = String(tx.direction || "").toLowerCase();
+        const type = String(tx.type || "").toLowerCase();
+
+        const isIn =
+          dir === "in" ||
+          type === "in" ||
+          type === "deposit" ||
+          type === "credit";
+        const isOut =
+          dir === "out" ||
+          type === "out" ||
+          type === "withdraw" ||
+          type === "debit";
+
+        const label = getBankLabel(tx.bankAccount || tx.bankId || tx.bank);
+        if (!label) return;
+
+        if (isIn) {
+          if (isInRange(dStr, fDate, tDate)) {
+            addIn(label, amt);
+            if (isDetailsMode) detailInRows.push(buildDetailRow(tx, true));
+          } else if (isBeforeDate(dStr, fDate)) {
+            prevCashIn += amt;
+          }
+        } else if (isOut) {
+          if (isInRange(dStr, fDate, tDate)) {
+            addOut(label, amt);
+            if (isDetailsMode) detailOutRows.push(buildDetailRow(tx, false));
+          } else if (isBeforeDate(dStr, fDate)) {
+            prevCashOut += amt;
+          }
+        }
+      });
+
+      const sortByDateAsc = (a, b) =>
+        new Date(a.rawDate || 0).getTime() - new Date(b.rawDate || 0).getTime();
+
+      detailInRows.sort(sortByDateAsc);
+      detailOutRows.sort(sortByDateAsc);
+
+      const previousBalance = prevCashIn - prevCashOut;
+
+      const incomeRows = Array.from(inByAccount.entries())
+        .filter(([, amount]) => amount > 0)
+        .map(([label, amount]) => ({ label, amount }));
+
+      const expenseRows = Array.from(outByAccount.entries())
+        .filter(([, amount]) => amount > 0)
+        .map(([label, amount]) => ({ label, amount }));
+
+      const totalCashIn = incomeRows.reduce(
+        (sum, r) => sum + Number(r.amount || 0),
+        0
+      );
+      const totalCashOut = expenseRows.reduce(
+        (sum, r) => sum + Number(r.amount || 0),
+        0
+      );
+
+      const balance = previousBalance + (totalCashIn - totalCashOut);
+
+      setReportData({
+        incomeRows,
+        expenseRows,
+        detailInRows,
+        detailOutRows,
+        previousBalance,
+        totalCashIn,
+        totalCashOut,
+        balance,
+      });
+    } catch (err) {
+      setError(err?.message || "Failed to load cash books data.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCashBooks(todayStr, todayStr, "daily");
+  }, [loadCashBooks]);
+
+  const handleSearch = () => {
+    loadCashBooks(fromDate, toDate, "range");
+  };
+
+  const handleViewDetails = () => {
+    loadCashBooks(fromDate, toDate, "details");
+  };
+
+  const handleReset = () => {
+    setFromDate(todayStr);
+    setToDate(todayStr);
+    setError("");
+    loadCashBooks(todayStr, todayStr, "daily");
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="p-4 sm:p-6 w-full">
+      {/* Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 print:hidden">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Cash Books</h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {viewMode === "daily"
+              ? `Showing today's account-wise transactions (${todayStr})`
+              : viewMode === "details"
+                ? `Showing detailed transactions (${
+                    fromDate === toDate ? fromDate : `${fromDate} to ${toDate}`
+                  })`
+                : `Showing account-wise summary (${fromDate} to ${toDate})`}
+          </p>
         </div>
-    );
+
+        {viewMode !== "details" && (
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={loading}
+            className="bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium px-4 py-2 rounded-md transition disabled:opacity-40 cursor-pointer"
+          >
+            Print Statement
+          </button>
+        )}
+      </div>
+
+      {/* Date-to-Date Filter + Details Button */}
+      <CashBooksFilter
+        fromDate={fromDate}
+        toDate={toDate}
+        onFromDateChange={setFromDate}
+        onToDateChange={setToDate}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        onViewDetails={handleViewDetails}
+        loading={loading}
+        isDetailsActive={viewMode === "details"}
+      />
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-md px-4 py-3 mb-4 print:hidden">
+          {error}
+        </div>
+      )}
+
+      {/* Statement Table (Summary / Details) */}
+      <CashBooksTable
+        incomeRows={reportData.incomeRows}
+        expenseRows={reportData.expenseRows}
+        detailInRows={reportData.detailInRows}
+        detailOutRows={reportData.detailOutRows}
+        previousBalance={reportData.previousBalance}
+        totalIncome={reportData.totalCashIn}
+        totalExpense={reportData.totalCashOut}
+        balance={reportData.balance}
+        fromDate={fromDate}
+        toDate={toDate}
+        loading={loading}
+        viewMode={viewMode}
+      />
+    </div>
+  );
 };
 
 export default CashBooks;
